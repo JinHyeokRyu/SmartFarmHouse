@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>잎새 · 상추 스마트팜</title>
+    <link rel="stylesheet" href="./frontend/css/dashboard.css" />
+    <script src="./frontend/js/growth.js" defer></script>
+    <script src="./frontend/js/dashboard.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">🌱 잎새<span>LETTUCE SMART FARM</span></div>
+      <span class="demo">가상 데이터 · DEMO</span>
+    </header>
+    <main>
+      <div class="topline">
+        <div>
+          <div class="eyebrow">MY LITTLE GREENHOUSE</div>
+          <button class="home-title" data-page="home" aria-label="상추 농장 홈으로 이동">
+            <h1>상추 농장</h1>
+          </button>
+          <h2 id="page-title" class="section-title">환경변수</h2>
+          <p id="page-description" style="margin: 0; font-size: 14px">
+            상추가 자라는 공간의 변화를 한눈에 확인하세요.
+          </p>
+        </div>
+        <div class="top-actions">
+          <span class="clock" id="clock"></span>
+          <button class="action" data-page="farm">⚙ 내 화분 관리</button>
+        </div>
+      </div>
+      <div id="content"></div>
+      <p class="notice">
+        ⓘ 환경 센서 수치·그래프는 가상 데이터입니다. 관리 화면의 입력 기록은 이 브라우저에 저장되며
+        실제 장치와 연결되지 않습니다.
+      </p>
+    </main>
+
+    <dialog id="detail" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">ENVIRONMENT DETAIL</div>
+          <h2 id="modal-title" style="margin: 8px 0 0"></h2>
+        </div>
+        <button class="close" aria-label="확대 차트 닫기">×</button>
+      </div>
+      <div id="modal-value" class="value"></div>
+      <div class="periods" role="group" aria-label="차트 조회 기간"></div>
+      <div id="chart-range" class="hint"></div>
+      <div id="expanded-chart"></div>
+      <p class="legend" id="legend"></p>
+      <p class="hint">가상 데이터 · 기간별 차트는 예시 데이터로 구성되어 있습니다.</p>
+    </dialog>
+
+    <dialog id="editor" aria-labelledby="editor-title">
+      <div class="modal-head">
+        <h2 id="editor-title"></h2>
+        <button type="button" class="close" id="editor-close" aria-label="입력 화면 닫기">×</button>
+      </div>
+      <div id="editor-body"></div>
+    </dialog>
+  </body>
+</html>
