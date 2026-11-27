@@ -8,7 +8,7 @@ else:
     from leaf_area_detect import LeafDetector
 
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parents[1]
 DATA_DIR = BASE / 'data'
 IMAGE_DIR = DATA_DIR / 'images'
 RESULT_DIR = BASE / 'results'

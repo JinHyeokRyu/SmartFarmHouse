@@ -127,7 +127,7 @@ def generate_past_results(image_dir, result_dir, end_time):
 
 
 if __name__ == '__main__':
-    BASE = Path(__file__).resolve().parent
+    BASE = Path(__file__).resolve().parents[1]
     img_dir = BASE / 'data' / 'images'
     save_dir = BASE / 'results'
     END_TIME = '2024-02-27_2200'

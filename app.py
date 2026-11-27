@@ -11,8 +11,8 @@ from flask import Flask, Response, abort, jsonify, send_file, send_from_director
 from werkzeug.serving import make_server
 from werkzeug.utils import safe_join
 
-from growth_analysis import BASE, DATA_DIR, IMAGE_DIR, RESULT_DIR, GrowthAnalyzer, as_time
-from leaf_area_detect import generate_past_results
+from scripts.growth_analysis import BASE, DATA_DIR, IMAGE_DIR, RESULT_DIR, GrowthAnalyzer, as_time
+from scripts.leaf_area_detect import generate_past_results
 
 
 HOST = '127.0.0.1'
