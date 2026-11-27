@@ -928,7 +928,7 @@ function render() {
         .join('') +
       '</div>';
   if (current === 'farm') content.innerHTML = management();
-  if (current === 'growth') content.innerHTML = growthPage();
+  if (current === 'growth') loadGrowthPage(content);
   if (current === 'savings') content.innerHTML = savings();
   if (current === 'placement') content.innerHTML = placement();
 }
@@ -1156,6 +1156,18 @@ document.addEventListener('submit', async (e) => {
   );
 });
 
+// 탭이 열려 있는 동안 서버와 연결을 유지합니다.
+function trackDashboardTab() {
+  let connection;
+  window.addEventListener('pageshow', () => {
+    connection = new EventSource('/api/dashboard-connection');
+  });
+  window.addEventListener('pagehide', () => {
+    connection?.close();
+  });
+}
+
 // 첫 화면 표시
 document.querySelector('#clock').textContent = '시연 화면 · 실제 측정 시각 없음';
 render();
+if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') trackDashboardTab();

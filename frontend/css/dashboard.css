@@ -1524,41 +1524,49 @@ form .action {
   gap: 14px;
   padding: 3px 4px 12px;
 }
+/* 생육현황 */
 .gr-alert {
-  flex: none;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   flex-wrap: wrap;
-  background: #fff1ea;
-  border: 1.5px solid #f08a4b;
+  gap: 6px 10px;
+  padding: 10px 16px;
+  border: 1px solid #f08a4b;
   border-radius: 12px;
-  padding: 12px 16px;
-  color: #d9480f;
-  font-weight: 800;
-  font-size: clamp(13px, 1.8vw, 18px);
+  background: #fff1ea;
+  color: #a64215;
 }
-.gr-alert span {
+.gr-alert-icon {
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #f06a2a;
+  background: #d9480f;
   color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   font-size: 14px;
+  font-weight: 800;
 }
-.gr-alert small {
-  font-weight: 600;
-  font-size: 12px;
+.gr-alert-message {
+  font-size: 13px;
 }
-/* 생육현황 */
+.gr-alert-normal {
+  border-color: #badabc;
+  background: #eef7ec;
+  color: #185b2a;
+}
+.gr-alert-normal .gr-alert-icon {
+  background: #1F8A2F;
+}
 .gr-grid {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+.gr-chart-card {
+  padding-inline: 16px;
 }
 .gr-photo {
   position: relative;
@@ -1573,17 +1581,6 @@ form .action {
   height: 100%;
   object-fit: contain;
   display: block;
-}
-.gr-bubble {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  background: var(--dg);
-  color: #fff;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-weight: 800;
-  font-size: 13px;
 }
 .gr-stats {
   display: grid;
@@ -1605,37 +1602,35 @@ form .action {
   color: #111;
   margin-top: 4px;
 }
-.gr-stats b.up {
-  color: #1f8a2f;
-}
-.gr-stats b.down {
-  color: #c0392b;
+.gr-stats .gr-daily-change {
+  color: #1F8A2F;
 }
 .gr-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
   justify-content: center;
-  font-size: 12px;
+  gap: 8px 16px;
   margin-bottom: 8px;
+  color: #4a564e;
+  font-size: 12px;
 }
 .gr-legend span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.gr-legend .band {
-  width: 22px;
-  height: 12px;
-  background: #cfe8c8;
+.gr-legend i {
+  width: 20px;
+  height: 10px;
 }
-.gr-legend .ln {
-  width: 22px;
-  height: 0;
-  border-top: 3px solid #14502f;
+.gr-legend .gr-key-measured {
+  height: 2px;
+  background: #14502f;
 }
-.gr-legend .ln.dash {
-  border-top: 3px dashed #e8672a;
+.gr-key-normal {
+  border-top: 2px dashed #80a775;
+  border-bottom: 2px dashed #80a775;
+  background: #dcebcf;
 }
 .gr-chart svg {
   width: 100%;

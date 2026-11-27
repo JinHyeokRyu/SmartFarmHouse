@@ -4,3 +4,6 @@ __pycache__/
 # data files
 /data
 /results
+
+# setting scripts
+prepare_images.py
