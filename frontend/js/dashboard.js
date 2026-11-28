@@ -163,21 +163,63 @@ function values(i, p) {
   });
 }
 
-function chart(i, p, large = false) {
+let environmentMetrics = null;
+let environmentRequest = 0;
+const metricKeys = ['dli', 'humidity', 'soil_ph', 'soil_moisture'];
+const environmentTime = stamp => stamp.slice(11, 16);
+const displayEnvironmentValue = (value) => value === null ? '—' : Number(value.toFixed(2)).toString();
+
+async function loadEnvironment() {
+  const requestId = ++environmentRequest;
+  environmentMetrics = null;
+  content.innerHTML = '<p role="status">환경변수 데이터를 불러오는 중입니다.</p>';
+  try {
+    const response = await fetch('/api/environment?pot_id=1');
+    if (!response.ok) throw new Error('환경변수 데이터를 불러오지 못했습니다.');
+    const data = await response.json();
+    if (data.pot_id !== 1 || data.metrics?.length !== 4 || data.metrics.some((m, i) =>
+      m.metric !== metricKeys[i] || m.series?.length !== 136 ||
+      m.series.some(p => !Number.isFinite(Date.parse(p.timestamp)) ||
+        !(p.value === null || Number.isFinite(p.value))) ||
+      m.current_value !== m.series[m.series.length - 1].value)) throw new Error('환경변수 응답 형식을 확인해 주세요.');
+    if (current !== 'environment' || requestId !== environmentRequest) return;
+    environmentMetrics = data.metrics;
+    content.innerHTML = banner().replace('환경 센서는 가상 데이터', '화분 1 · 2024-02-27 22:30 기준') + cards();
+  } catch (error) {
+    if (current === 'environment' && requestId === environmentRequest)
+      content.innerHTML = '<p role="alert">환경변수 데이터를 불러오지 못했습니다. 서버와 데이터 파일을 확인한 뒤 화면에 다시 진입해 주세요.</p>';
+  }
+}
+
+function chart(i, p, large = false, series = null) {
   const m = metrics[i];
-  const v = values(i, p);
+  const v = series ? series.map(point => point.value) : values(i, p);
+  const valid = v.filter(value => value !== null);
+  const min = series ? Math.min(m.min, ...valid) : m.min;
+  const max = series ? Math.max(m.max, ...valid) : m.max;
+  const times = series?.map(point => Date.parse(point.timestamp));
   const w = 720;
   const h = large ? 290 : 130;
   const l = large ? 48 : 0;
   const r = large ? 20 : 0;
   const t = 15;
   const b = large ? 38 : 10;
-  const x = (j) => l + (j * (w - l - r)) / (v.length - 1);
-  const y = (a) => t + ((m.max - a) / (m.max - m.min)) * (h - t - b);
-  const path = v.map((a, j) => (j ? 'L' : 'M') + x(j).toFixed(1) + ',' + y(a).toFixed(1)).join(' ');
+  const x = (j) => l + (series
+    ? (times[j] - times[0]) / (times[times.length - 1] - times[0])
+    : j / (v.length - 1)) * (w - l - r);
+  const y = (a) => t + ((max - a) / (max - min)) * (h - t - b);
+  const path = v.map((a, j) => a === null ? '' :
+    (j && v[j - 1] !== null ? 'L' : 'M') + x(j).toFixed(1) + ',' + y(a).toFixed(1)).join(' ');
+  const fillPath = series ? v.reduce((segments, a, j) => {
+    if (a === null) return segments;
+    if (!j || v[j - 1] === null) segments.push(`M${x(j)},${h - b} L${x(j)},${y(a)}`);
+    else segments[segments.length - 1] += ` L${x(j)},${y(a)}`;
+    if (j === v.length - 1 || v[j + 1] === null) segments[segments.length - 1] += ` L${x(j)},${h - b}Z`;
+    return segments;
+  }, []).join(' ') : `${path} L${w - r},${h - b} L${l},${h - b}Z`;
   let grid = '';
   for (let k = 0; k < 4; k++) {
-    let a = m.min + ((m.max - m.min) * k) / 3;
+    let a = min + ((max - min) * k) / 3;
     grid += `<line
       x1="${l}"
       x2="${w - r}"
@@ -211,7 +253,7 @@ function chart(i, p, large = false) {
     class="${large ? 'large-chart' : 'chart'}"
     viewBox="0 0 ${w} ${h}"
     role="img"
-    aria-label="${m.name} ${p} 가상 데이터 차트"
+    aria-label="${m.name} ${p} ${series ? '환경 데이터' : '가상 데이터'} 차트"
   >
     <defs>
       <linearGradient id="fill-${i}-${large}" x1="0" y1="0" x2="0" y2="1">
@@ -220,7 +262,7 @@ function chart(i, p, large = false) {
   </linearGradient>
     </defs>
     ${grid}
-    <path d="${path} L${w - r},${h - b} L${l},${h - b}Z" fill="url(#fill-${i}-${large})" />
+    <path d="${fillPath}" fill="url(#fill-${i}-${large})" />
     <path
       d="${path}"
       fill="none"
@@ -240,14 +282,14 @@ function cards() {
           `<button class="card" data-metric="${i}" aria-label="${m.name} 확대 차트 열기">
             <div class="card-head">
               <span class="label">${m.name}</span
-              ><span class="badge">${i === 0 ? '오늘 누적' : '예시 측정값'}</span>
+              ><span class="badge">${i === 0 ? '오늘 누적' : '측정값'}</span>
             </div>
-            <div class="value">${m.value}<span class="unit">${m.unit}</span></div>
+            <div class="value">${displayEnvironmentValue(environmentMetrics[i].current_value)}<span class="unit">${m.unit}</span></div>
             <div class="hint">${m.range}</div>
-            ${chart(i, '일')}
-            <div class="axis"><span>00:00</span><span>12:00</span><span>24:00</span></div>
+            ${chart(i, '일', false, environmentMetrics[i].series)}
+            <div class="axis"><span>${environmentTime(environmentMetrics[i].series[0].timestamp)}</span><span>${new Date((Date.parse(environmentMetrics[i].series[0].timestamp) + Date.parse(environmentMetrics[i].series.at(-1).timestamp)) / 2).toTimeString().slice(0, 5)}</span><span>${environmentTime(environmentMetrics[i].series.at(-1).timestamp)}</span></div>
             <div class="card-foot">
-              <span>오늘의 변화 · 가상 데이터</span><span>확대 보기 ↗</span>
+              <span>오늘의 변화 · 10분 간격</span><span>확대 보기 ↗</span>
             </div>
           </button>`
       )
@@ -906,7 +948,7 @@ function render() {
   };
   document.querySelector('#page-title').textContent = titles[current][0];
   document.querySelector('#page-description').textContent = titles[current][1];
-  if (current === 'environment') content.innerHTML = banner() + cards();
+  if (current === 'environment') loadEnvironment();
   if (current === 'home')
     content.innerHTML =
       banner() +

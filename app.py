@@ -1,3 +1,4 @@
+import re
 import webbrowser
 from datetime import timedelta
 from io import BytesIO
@@ -7,12 +8,13 @@ from threading import Event, Lock
 from time import monotonic
 from zipfile import ZipFile
 
-from flask import Flask, Response, abort, jsonify, send_file, send_from_directory, url_for
+from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory, url_for
 from werkzeug.serving import make_server
 from werkzeug.utils import safe_join
 
 from scripts.growth_analysis import BASE, DATA_DIR, IMAGE_DIR, RESULT_DIR, GrowthAnalyzer, as_time
 from scripts.leaf_area_detect import generate_past_results
+from scripts.environment_analysis import analyze_environment, FILES
 
 
 HOST = '127.0.0.1'
@@ -76,6 +78,26 @@ def growth():
     return jsonify(result)
 
 
+@app.get('/api/environment')
+def environment():
+    values = request.args.getlist('pot_id')
+    if len(values) > 1 or (values and not re.fullmatch(r'[+-]?[0-9]+', values[0])):
+        return jsonify(error={'code': 'invalid_pot_id', 'message': 'pot_id must be an integer.'}), 400
+    try:
+        pot_id = int(values[0]) if values else 1
+    except ValueError:
+        return jsonify(error={'code': 'invalid_pot_id', 'message': 'pot_id must be an integer.'}), 400
+    if pot_id not in FILES:
+        return jsonify(error={'code': 'unsupported_pot_id', 'message': 'Supported pot IDs are 1 and 2.'}), 400
+    try:
+        return jsonify(analyze_environment(pot_id, EXAMPLE_TIME))
+    except FileNotFoundError:
+        return jsonify(error={'code': 'data_file_not_found', 'message': 'Environment data file is missing.'}), 404
+    except Exception:
+        app.logger.exception('Environment analysis failed')
+        return jsonify(error={'code': 'internal_server_error', 'message': 'Unable to read environment data.'}), 500
+
+
 @app.get('/growth-images/<filename>')
 def growth_preview(filename):
     image_path = safe_join(RESULT_DIR, filename)
@@ -97,6 +119,16 @@ def initialize_data():
             with ZipFile(BASE / 'data.zip') as archive:
                 archive.extractall(folder)
             (Path(folder) / DATA_DIR.name).rename(DATA_DIR)
+
+    # 기존 data 폴더도 신규 환경 파일만 보완하며 기존 파일은 덮어쓰지 않습니다.
+    missing = [name for name in FILES.values() if not (DATA_DIR / name).is_file()]
+    if missing:
+        with ZipFile(BASE / 'data.zip') as archive:
+            for name in missing:
+                with TemporaryDirectory(dir=BASE) as folder:
+                    staged = Path(folder) / name
+                    staged.write_bytes(archive.read(f'data/{name}'))
+                    staged.rename(DATA_DIR / name)
 
     if not RESULT_DIR.is_dir():
         capture_time = as_time(EXAMPLE_TIME).replace(minute=0, second=0, microsecond=0)
