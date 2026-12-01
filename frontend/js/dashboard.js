@@ -9,8 +9,6 @@ const initial = {
   farm: {
     name: '나의 상추 농장',
     variety: '청치마 상추',
-    method: '토양 재배',
-    count: 24,
     start: ''
   },
   costs: [],
@@ -18,7 +16,6 @@ const initial = {
   comparison: {
     name: '',
     day: 1,
-    count: 24,
     electric: 0,
     water: 0,
     fertilizer: 0,
@@ -28,7 +25,6 @@ const initial = {
   }
 };
 let db = structuredClone(initial);
-let managementTab = 'farm';
 let editId = null;
 let storageOK = true;
 try {
@@ -95,12 +91,11 @@ function farmDays() {
 }
 
 function banner() {
+  const days = farmDays();
   return `<div class="banner">
     <span class="leaf">🌿</span>
     <div>
-      <strong
-        >${esc(db.farm.variety)} · ${farmDays() ? ' · 재배 ' + farmDays() + '일째' : ''}</strong
-      >
+      <strong>${esc(db.farm.variety)}${days ? ' · 재배 ' + days + '일째' : ''}</strong>
       <p>${esc(db.farm.name)} · 환경 센서는 가상 데이터</p>
     </div>
   </div>`;
@@ -286,246 +281,6 @@ function renderDetail() {
   document.querySelector('#legend').innerHTML =
     `<span class="dot" style="background:${m.color}"></span>${m.name} (${m.unit})` +
     (selected === 0 ? '<br>12시간·일: 오늘 누적량의 예시 흐름 / 주·월: 각 날짜의 하루 누적량' : '');
-}
-
-// 내 화분 관리
-const potStoreKey = 'lettuce-pots-v1';
-const potVarieties = ['청치마', '적치마', '꽃상추', '로메인'];
-const potDefaultImage =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" rx="12" fill="#edf3e7"/><path d="M60 65C28 65 24 29 28 25c28 0 35 18 32 40M60 65c-3-31 15-43 35-40 0 26-12 40-35 40" fill="#659375"/><path d="M36 70h48l-7 33H43z" fill="#b79347"/></svg>'
-  );
-let potData = { pots: [] };
-let potScreen = 'list';
-let potEditId = null;
-let potReadError = '';
-try {
-  const raw = localStorage.getItem(potStoreKey);
-  if (raw !== null) {
-    const saved = JSON.parse(raw);
-    if (
-      !saved ||
-      !Array.isArray(saved.pots) ||
-      saved.pots.some(
-        (p, i, all) =>
-          !p ||
-          typeof p.pot_id !== 'string' ||
-          !p.pot_id ||
-          all.findIndex((x) => x.pot_id === p.pot_id) !== i ||
-          typeof p.name !== 'string' ||
-          !potVarieties.includes(p.variety) ||
-          typeof p.start_date !== 'string' ||
-          !(p.photo === null || typeof p.photo === 'string')
-      )
-    )
-      throw Error('invalid');
-    potData = saved;
-  }
-} catch (e) {
-  potReadError =
-    '화분 데이터를 불러올 수 없습니다. 기존 데이터를 보호하기 위해 저장을 중단했습니다. 브라우저 저장 설정과 저장 데이터를 확인해 주세요.';
-}
-
-function savePots(pots) {
-  if (potReadError) {
-    potError(potReadError);
-    return false;
-  }
-  try {
-    localStorage.setItem(potStoreKey, JSON.stringify({ pots }));
-    potData = { pots };
-    return true;
-  } catch (e) {
-    potError(
-      '화분 저장에 실패했습니다. 브라우저 저장 권한이나 남은 공간을 확인하고 사진 크기를 줄여 다시 시도해 주세요.'
-    );
-    return false;
-  }
-}
-
-function potError(message) {
-  const el = document.querySelector('#pot-error');
-  if (el) el.textContent = message;
-}
-
-function potManagement() {
-  const back = potScreen === 'edit' ? 'list' : 'home';
-  const p = potData.pots.find((p) => p.pot_id === potEditId);
-  let body = '';
-  if (potScreen === 'list')
-    body =
-      '<h2>등록된 화분 목록</h2><div class="pot-list">' +
-      (potData.pots.length
-        ? potData.pots
-            .map(
-              (p) =>
-                `<button class="pot-item" data-pot-edit="${esc(p.pot_id)}">
-                  <img src="${esc(p.photo || potDefaultImage)}" alt="${esc(p.name)} 사진" /><span
-                    ><strong>${esc(p.name)}</strong><small>${esc(p.variety)}</small></span
-                  >
-                </button>`
-            )
-            .join('')
-        : '<p>등록된 화분이 없습니다. 새 화분을 등록해 주세요.</p>') +
-      '</div><button class="action primary pot-add" data-pot-new>＋ 새 화분 등록하기</button>';
-  if (potScreen === 'edit')
-    body = `<h2>${p ? '화분 정보 수정' : '새 화분 등록'}</h2>
-      <form id="pot-form" class="pot-form">
-        <div class="form-grid">
-          ${field('화분 이름', 'name', p?.name || '', 'text', 'required maxlength="50"')}<label
-            class="field"
-            >화분 사진 (선택)<input name="photo" type="file" accept="image/*" /><img
-              id="pot-preview"
-              class="pot-photo"
-              src="${esc(p?.photo || potDefaultImage)}"
-              alt="화분 사진 미리보기" /></label
-          ><label class="field"
-            >상추 품종<select name="variety" required>
-              <option value="">품종을 선택하세요</option>
-              ${potVarieties
-                .map(
-                  (v) => `<option value="${v}" ${p?.variety === v ? 'selected' : ''}>${v}</option>`
-                )
-                .join('')}
-            </select></label
-          >${field('재배 시작일', 'start_date', p?.start_date || '', 'date', 'required')}
-        </div>
-        <button class="action primary" type="submit">${p ? '저장하기' : '등록하기'}</button>
-      </form>`;
-  return `<div class="panel manage-panel">
-    <div class="pot-head">
-      <button class="action" ${back === 'home' ? 'data-page="home"' : `data-pot-screen="${back}"`}>
-        ← 뒤로가기</button
-      >${potScreen === 'edit' && p
-        ? '<button class="action pot-delete" data-pot-delete>삭제</button>'
-        : ''}
-    </div>
-    <div class="manage-body">
-      ${body}
-      <p id="pot-error" class="pot-error" role="alert">${esc(potReadError)}</p>
-    </div>
-  </div>`;
-}
-
-function readPotPhoto(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => resolve(reader.result);
-      img.onerror = () => reject(Error('image'));
-      img.src = reader.result;
-    };
-    reader.onerror = () => reject(Error('read'));
-    reader.readAsDataURL(file);
-  });
-}
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  if (b.dataset.page === 'farm') {
-    potScreen = 'list';
-    potEditId = null;
-  }
-  if (b.hasAttribute('data-pot-screen')) {
-    potScreen = b.dataset.potScreen;
-    render();
-  }
-  if (b.hasAttribute('data-pot-new') || b.hasAttribute('data-pot-edit')) {
-    potEditId = b.dataset.potEdit || null;
-    potScreen = 'edit';
-    render();
-  }
-  if (b.hasAttribute('data-pot-delete') && confirm('이 화분을 삭제할까요?')) {
-    if (savePots(potData.pots.filter((p) => p.pot_id !== potEditId))) {
-      potScreen = 'list';
-      potEditId = null;
-      render();
-    }
-  }
-});
-document.addEventListener('change', async (e) => {
-  if (e.target.form?.id !== 'pot-form' || e.target.name !== 'photo') return;
-  const input = e.target;
-  const file = input.files[0];
-  const form = input.form;
-  form.potPhotoTask = (async () => {
-    if (!file) {
-      const p = potData.pots.find((p) => p.pot_id === potEditId);
-      form.potPhoto = p?.photo || null;
-      return true;
-    }
-    try {
-      if (!file.type.startsWith('image/')) throw Error('type');
-      const photo = await readPotPhoto(file);
-      if (input.files[0] !== file) return false;
-      form.potPhoto = photo;
-      if (form.isConnected) {
-        document.querySelector('#pot-preview').src = photo;
-        potError('');
-      }
-      return true;
-    } catch (e) {
-      if (form.isConnected)
-        potError('이미지를 읽을 수 없습니다. 사용 가능한 이미지 파일을 다시 선택해 주세요.');
-      return false;
-    }
-  })();
-});
-document.addEventListener('submit', async (e) => {
-  const f = e.target;
-  if (f.id !== 'pot-form') return;
-  e.preventDefault();
-  if (f.potSaving) return;
-  f.potSaving = true;
-  try {
-    if (f.potPhotoTask && !(await f.potPhotoTask)) return;
-    if (!f.isConnected) return;
-    const d = new FormData(f);
-    const name = String(d.get('name')).trim();
-    const variety = d.get('variety');
-    const start = d.get('start_date');
-    if (
-      !f.reportValidity() ||
-      !name ||
-      !potVarieties.includes(variety) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(start)
-    ) {
-      potError('화분 이름, 상추 품종, 재배 시작일을 올바르게 입력해 주세요.');
-      return;
-    }
-    const old = potData.pots.find((p) => p.pot_id === potEditId);
-    let id = old?.pot_id;
-    if (!id) {
-      do {
-        id =
-          globalThis.crypto?.randomUUID?.() ||
-          'pot-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-      } while (potData.pots.some((p) => p.pot_id === id));
-    }
-    const pot = {
-      pot_id: id,
-      name,
-      photo: f.potPhoto === undefined ? old?.photo || null : f.potPhoto,
-      variety,
-      start_date: start
-    };
-    const pots = old
-      ? potData.pots.map((p) => (p.pot_id === id ? pot : p))
-      : [...potData.pots, pot];
-    if (savePots(pots)) {
-      potScreen = 'list';
-      potEditId = null;
-      render();
-    }
-  } finally {
-    f.potSaving = false;
-  }
-});
-
-function management() {
-  return potManagement();
 }
 
 // 절약현황
@@ -901,8 +656,7 @@ function render() {
     placement: [
       '화분 배치 추천',
       '실내 구역별 광량·온도를 상추 권장 기준과 비교해 놓을 위치를 추천해요.'
-    ],
-    farm: ['내 화분 관리', '화분을 등록하고 관리하세요.']
+    ]
   };
   document.querySelector('#page-title').textContent = titles[current][0];
   document.querySelector('#page-description').textContent = titles[current][1];
@@ -927,7 +681,6 @@ function render() {
         )
         .join('') +
       '</div>';
-  if (current === 'farm') content.innerHTML = management();
   if (current === 'growth') loadGrowthPage(content);
   if (current === 'savings') content.innerHTML = savings();
   if (current === 'placement') content.innerHTML = placement();
@@ -1062,10 +815,6 @@ document.addEventListener('input', (e) => {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.tab) {
-    managementTab = b.dataset.tab;
-    render();
-  }
   if (b.dataset.new) openEditor(b.dataset.new);
   for (const kind of ['cost', 'growth']) {
     const key = kind === 'cost' ? 'costs' : 'growth';
@@ -1081,20 +830,9 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('submit', async (e) => {
   const f = e.target;
-  if (!['farm-form', 'comparison-form', 'entry-form'].includes(f.id)) return;
+  if (!['comparison-form', 'entry-form'].includes(f.id)) return;
   e.preventDefault();
   const d = Object.fromEntries(new FormData(f));
-  if (f.id === 'farm-form') {
-    db.farm = { ...db.farm, ...d };
-    persist();
-    render();
-    feedback(
-      storageOK
-        ? '농장 정보를 저장했습니다.'
-        : '저장 공간을 사용할 수 없어 새로고침하면 변경 내용이 사라집니다.'
-    );
-    return;
-  }
   if (f.id === 'comparison-form') {
     for (const k of [
       'day',
@@ -1168,6 +906,5 @@ function trackDashboardTab() {
 }
 
 // 첫 화면 표시
-document.querySelector('#clock').textContent = '시연 화면 · 실제 측정 시각 없음';
 render();
 if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') trackDashboardTab();

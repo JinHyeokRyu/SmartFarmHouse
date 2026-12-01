@@ -785,14 +785,7 @@ main {
   }
 }
 
-/* 농장 관리와 입력 폼 */
-.manage-tabs {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.manage-tabs button,
+/* 입력 폼 */
 .action {
   border: 0;
   border-radius: 9px;
@@ -801,15 +794,9 @@ main {
   color: var(--green);
   font-size: 12px;
 }
-.manage-tabs button.active,
 .action.primary {
   background: var(--green);
   color: white;
-}
-.manage-body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
 }
 .form-grid {
   display: grid;
@@ -842,10 +829,6 @@ textarea:focus {
 }
 form .action {
   margin-top: 14px;
-}
-.manage-panel {
-  display: flex;
-  flex-direction: column;
 }
 .entry {
   display: flex;
@@ -946,10 +929,6 @@ form .action {
   }
   .cost-card b {
     font-size: 20px;
-  }
-  .manage-tabs button {
-    padding: 7px 9px;
-    font-size: 11px;
   }
   .entry {
     font-size: 11px;
@@ -1643,70 +1622,6 @@ form .action {
 }
 @media (max-width: 640px) {
   .gr-grid {
-    grid-template-columns: 1fr;
-  }
-}
-/* 내 화분 관리 전용 */
-.pot-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-.pot-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.pot-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  text-align: left;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
-}
-.pot-item img {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: 9px;
-}
-.pot-item small {
-  display: block;
-  color: var(--muted);
-  margin-top: 5px;
-}
-.pot-add {
-  margin-top: 14px;
-}
-.pot-delete {
-  background: #b63832;
-  color: white;
-}
-.pot-photo {
-  display: block;
-  width: 110px;
-  height: 110px;
-  object-fit: cover;
-  border-radius: 8px;
-  margin-top: 8px;
-}
-.pot-error {
-  color: #b63832;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.pot-form .form-grid {
-  grid-template-columns: 1fr 1fr;
-}
-@media (max-width: 640px) {
-  .pot-form .form-grid {
     grid-template-columns: 1fr;
   }
 }
