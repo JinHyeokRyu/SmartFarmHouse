@@ -1,5 +1,5 @@
 class LettuceGuide:
-    # 단계별 재배 목표와 기준 3일 성장률입니다.
+    # 단계별 재배 목표와 기준 3일 성장률
     STAGES = (
         {
             'name': '초기', 'last_day': 10,
@@ -14,7 +14,7 @@ class LettuceGuide:
             'dli_target': 15, 'humidity_range': (50, 65), 'growth_rate_pct': 15,
         },
     )
-    # 재배 일차별 잎 투영 면적의 기준 하한과 상한입니다.
+    # 재배 일차별 기준 잎 면적 하한과 상한
     LEAF_AREA_RANGES_CM2 = (
         (1, 25, 60),
         (7, 65, 170),
@@ -24,7 +24,7 @@ class LettuceGuide:
     )
     SOIL_RANGES = {'soil_ph': (5.5, 6.5), 'soil_moisture': (35, 55)}
 
-    # 시작 날짜를 재배 1일차로 셉니다.
+    # 시작 날짜를 1일차로 보고 재배 일차 계산
     @staticmethod
     def cultivation_day(start, timestamp):
         return (timestamp.date() - start.date()).days + 1

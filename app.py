@@ -31,7 +31,7 @@ shutdown_at = None
 
 @app.get('/api/dashboard-connection')
 def dashboard_connection():
-    # 브라우저가 닫히면 연결이 끊어지고 finally가 실행됩니다.
+    # 탭 연결 유지 및 연결 종료 시 열린 탭 수 갱신
     def stream():
         global connected_tabs, shutdown_at
         with tab_lock:
@@ -50,7 +50,7 @@ def dashboard_connection():
     return Response(stream(), mimetype='text/event-stream', headers={'Cache-Control': 'no-cache'})
 
 
-# 마지막 탭이 닫힌 뒤 새로고침할 시간을 잠깐 둡니다.
+# 마지막 탭 종료 후 새로고침 대기 시간 확인
 def all_dashboard_tabs_closed():
     with tab_lock:
         return shutdown_at is not None and monotonic() >= shutdown_at
@@ -61,7 +61,7 @@ def dashboard():
     return send_from_directory(BASE, 'index.html')
 
 
-# 환경변수 연동
+# 시연 시각 기준 환경 기록 반환
 @app.get('/api/environment')
 def environment():
     analyzer = EnvironmentData(cultivation_start=CULTIVATION_START_TIME)
@@ -69,7 +69,7 @@ def environment():
     return jsonify(result)
 
 
-# 생육현황 연동
+# 잎 면적 분석 결과와 과거 기록 반환
 @app.get('/api/growth')
 def growth():
     with analysis_lock:
@@ -92,7 +92,7 @@ def growth_preview(filename):
     image_path = safe_join(RESULT_DIR, filename)
     if image_path is None or not filename.endswith('.png'):
         abort(404)
-    # 분석이 같은 PNG를 저장하는 동안 미리보기를 읽지 않습니다.
+    # 분석 이미지 저장이 끝난 뒤 미리보기 읽기
     with analysis_lock:
         if not Path(image_path).is_file():
             abort(404)
@@ -100,7 +100,7 @@ def growth_preview(filename):
     return send_file(image, mimetype='image/png', download_name=filename)
 
 
-# 필요한 폴더를 준비한 뒤 임시 위치에서 옮깁니다.
+# 데이터와 과거 잎 면적 결과를 임시 폴더에서 준비
 def initialize_data():
     if not DATA_DIR.is_dir():
         print('data.zip 압축을 풉니다.')
@@ -139,6 +139,6 @@ if __name__ == '__main__':
             pass
         finally:
             shutdown_event.set()
-            # 진행 중인 생육 결과 저장이 끝나면 서버를 종료합니다.
+            # 진행 중인 생육 결과 저장을 기다린 뒤 서버 종료
             with analysis_lock:
                 print('대시보드 서버를 종료합니다.')

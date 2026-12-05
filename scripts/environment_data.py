@@ -17,14 +17,14 @@ class EnvironmentData:
     FIELDS = ('humidity', 'soil_ph', 'soil_moisture', 'ppfd')
     INTERVAL = timedelta(minutes=10)
     LIGHT_END = 20
-    # 목표 미달량이나 범위 이탈량이 이 폭 이내면 주의로 표시합니다.
+    # 목표나 적정 범위를 벗어났을 때 주의로 판단하는 허용 폭
     CAUTION_MARGIN = {'dli': 2, 'humidity': 10, 'soil_ph': 0.5, 'soil_moisture': 5}
 
     def __init__(self, sensor_path=SENSOR_FILE, *, cultivation_start: datetime):
         self.cultivation_start = cultivation_start
         self.sensor_path = sensor_path
 
-    # 카드와 그래프에 같은 생육 단계의 기준을 사용합니다.
+    # 해당 시각의 생육 단계와 환경 기준 가져오기
     def _reference_at(self, stamp, daily=False):
         day = LettuceGuide.cultivation_day(self.cultivation_start, stamp)
         stage = LettuceGuide.stage_for(day)
@@ -36,7 +36,7 @@ class EnvironmentData:
             'ranges': {'humidity': stage['humidity_range'], **LettuceGuide.SOIL_RANGES},
         }
 
-    # 생육 단계가 바뀌는 시각에서 그래프의 기준 구간을 나눕니다.
+    # 생육 단계별로 그래프 기준 구간 나누기
     def _reference_bands(self, start, end, daily):
         if daily:
             end += timedelta(days=1)
@@ -59,7 +59,7 @@ class EnvironmentData:
                 bands.append({'start': left.isoformat(), 'end': right.isoformat(), 'reference': ref})
         return bands
 
-    # 현재 기록이 적정 범위에서 얼마나 벗어났는지 센서별로 판정합니다.
+    # 목표나 적정 범위와 비교하여 상태 판정
     def _card_statuses(self, end, latest, reference):
         statuses = {}
         for key, margin in self.CAUTION_MARGIN.items():
@@ -94,7 +94,7 @@ class EnvironmentData:
             statuses[key] = {'label': label, 'reason': reason}
         return statuses
 
-    # 요청 기간에 해당하는 센서 기록만 시간순으로 읽습니다.
+    # 요청 기간의 센서 기록을 엑셀에서 시간순으로 가져오기
     def get_readings(self, start, end):
         book = load_workbook(self.sensor_path, read_only=True, data_only=True)
         try:
@@ -111,7 +111,7 @@ class EnvironmentData:
         finally:
             book.close()
 
-    # 연속된 두 PPFD 기록의 평균에 경과 초를 곱해 mol/m²로 환산합니다.
+    # 연속된 두 PPFD 기록의 평균과 시간으로 누적광량 계산
     def _accumulate_light(self, total, first, second):
         interval = second['timestamp'] - first['timestamp']
         if interval != self.INTERVAL or None in (total, first['ppfd'], second['ppfd']):
@@ -119,7 +119,7 @@ class EnvironmentData:
         average_ppfd = (first['ppfd'] + second['ppfd']) / 2
         return total + average_ppfd * interval.total_seconds() / 1_000_000
 
-    # 자정부터 각 기록까지의 누적광량과 날짜별 요약을 구합니다.
+    # 자정부터 누적광량 계산 및 날짜별 센서값 정리
     def _summarize_days(self, records, current_day):
         by_day = defaultdict(list)
         for record in records:
@@ -135,7 +135,7 @@ class EnvironmentData:
                 total = self._accumulate_light(total, previous, row)
                 row['dli'] = total
 
-            # 지난 날짜의 마지막 10분은 다음 날 00:00 기록으로 마무리합니다.
+            # 지난 날짜의 마지막 10분은 다음 날 00:00 기록까지 사용
             if day < current_day:
                 tomorrow = by_day.get(day + timedelta(days=1))
                 total = self._accumulate_light(total, rows[-1], tomorrow[0]) if tomorrow else None
@@ -147,7 +147,7 @@ class EnvironmentData:
             daily.append(summary)
         return daily
 
-    # 네 조회 기간에 같은 시연 시각을 적용합니다.
+    # 시연 시각 기준으로 조회 기간별 데이터 정리
     def get_dashboard(self, end):
         if isinstance(end, str):
             end = datetime.fromisoformat(end)
