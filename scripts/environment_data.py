@@ -6,9 +6,9 @@ from statistics import mean
 from openpyxl import load_workbook
 
 if __package__:
-    from .growth_analysis import ImageAnalyzer
+    from .lettuce_guide import LettuceGuide
 else:
-    from growth_analysis import ImageAnalyzer
+    from lettuce_guide import LettuceGuide
 
 SENSOR_FILE = Path(__file__).resolve().parents[1] / 'data' / 'Environment_Data.xlsx'
 
@@ -17,29 +17,23 @@ class EnvironmentData:
     FIELDS = ('humidity', 'soil_ph', 'soil_moisture', 'ppfd')
     INTERVAL = timedelta(minutes=10)
     LIGHT_END = 20
-    # 단계별 하루 누적광량과 상대습도의 시연용 목표입니다.
-    STAGE_TARGETS = {
-        '초기': {'dli_target': 10, 'humidity': (55, 70)},
-        '중기': {'dli_target': 14, 'humidity': (50, 70)},
-        '말기': {'dli_target': 15, 'humidity': (50, 65)},
-    }
-    SOIL_TARGETS = {'soil_ph': (5.5, 6.5), 'soil_moisture': (35, 55)}
     # 목표 미달량이나 범위 이탈량이 이 폭 이내면 주의로 표시합니다.
     CAUTION_MARGIN = {'dli': 2, 'humidity': 10, 'soil_ph': 0.5, 'soil_moisture': 5}
 
-    def __init__(self, sensor_path=SENSOR_FILE):
+    def __init__(self, sensor_path=SENSOR_FILE, *, cultivation_start: datetime):
+        self.cultivation_start = cultivation_start
         self.sensor_path = sensor_path
 
     # 카드와 그래프에 같은 생육 단계의 기준을 사용합니다.
     def _reference_at(self, stamp, daily=False):
-        stage, _ = ImageAnalyzer.stage_at(stamp)
-        if not stage or (not daily and stamp < ImageAnalyzer.CULTIVATION_START_TIME):
+        day = LettuceGuide.cultivation_day(self.cultivation_start, stamp)
+        stage = LettuceGuide.stage_for(day)
+        if not stage or (not daily and stamp < self.cultivation_start):
             return None
-        targets = self.STAGE_TARGETS[stage]
         return {
-            'stage': stage,
-            'dli_target': targets['dli_target'],
-            'ranges': {'humidity': targets['humidity'], **self.SOIL_TARGETS},
+            'stage': stage['name'],
+            'dli_target': stage['dli_target'],
+            'ranges': {'humidity': stage['humidity_range'], **LettuceGuide.SOIL_RANGES},
         }
 
     # 생육 단계가 바뀌는 시각에서 그래프의 기준 구간을 나눕니다.
@@ -51,8 +45,8 @@ class EnvironmentData:
         while day < end:
             boundaries.add(day)
             day += timedelta(days=1)
-        if not daily and start < ImageAnalyzer.CULTIVATION_START_TIME < end:
-            boundaries.add(ImageAnalyzer.CULTIVATION_START_TIME)
+        if not daily and start < self.cultivation_start < end:
+            boundaries.add(self.cultivation_start)
         cuts = sorted(boundaries)
         bands = []
         for left, right in zip(cuts, cuts[1:]):
@@ -179,7 +173,7 @@ class EnvironmentData:
         return {
             'as_of': end.isoformat(),
             'stage': current_reference['stage'] if current_reference else None,
-            'cultivation_day': (end.date() - ImageAnalyzer.CULTIVATION_START_TIME.date()).days + 1 if current_reference else None,
+            'cultivation_day': LettuceGuide.cultivation_day(self.cultivation_start, end) if current_reference else None,
             'reference': reading_reference,
             'statuses': self._card_statuses(end, latest, reading_reference),
             'day': period(midnight, end, records),

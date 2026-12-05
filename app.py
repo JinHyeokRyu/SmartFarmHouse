@@ -1,5 +1,5 @@
 import webbrowser
-from datetime import timedelta
+from datetime import datetime, timedelta
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,6 +19,7 @@ from scripts.leaf_area_detect import generate_past_results
 HOST = '127.0.0.1'
 PORT = 5000
 TAB_CLOSE_DELAY = 3
+CULTIVATION_START_TIME = datetime(2024, 2, 21, 18)
 EXAMPLE_TIME = '2024-02-27 22:30'
 app = Flask(__name__, static_folder=BASE / 'frontend', static_url_path='/frontend')
 tab_lock = Lock()
@@ -63,7 +64,8 @@ def dashboard():
 # 환경변수 연동
 @app.get('/api/environment')
 def environment():
-    result = EnvironmentData().get_dashboard(as_time(EXAMPLE_TIME))
+    analyzer = EnvironmentData(cultivation_start=CULTIVATION_START_TIME)
+    result = analyzer.get_dashboard(as_time(EXAMPLE_TIME))
     return jsonify(result)
 
 
@@ -73,7 +75,7 @@ def growth():
     with analysis_lock:
         if shutdown_event.is_set():
             abort(503)
-        analyzer = GrowthAnalyzer()
+        analyzer = GrowthAnalyzer(CULTIVATION_START_TIME)
         result = analyzer.analyze(EXAMPLE_TIME)
         image = result['image']
         capture_time = as_time(image['timestamp'])

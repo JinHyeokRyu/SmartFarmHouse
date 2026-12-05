@@ -4,8 +4,10 @@ from pathlib import Path
 
 if __package__:
     from .leaf_area_detect import LeafDetector
+    from .lettuce_guide import LettuceGuide
 else:
     from leaf_area_detect import LeafDetector
+    from lettuce_guide import LettuceGuide
 
 
 BASE = Path(__file__).resolve().parents[1]
@@ -23,24 +25,13 @@ def as_time(value):
 
 
 class ImageAnalyzer:
-    CULTIVATION_START_TIME = datetime(2024, 2, 21, 18)
-    # 생육 단계, 마지막 재배 일차, 기준 3일 성장률(%)
-    STAGES = (('초기', 10, 50), ('중기', 20, 35), ('말기', 30, 15))
     COMPARE_DAYS = 3
     SLOW_RATIO = 0.6
     DROP_PCT = 25
     CONFIRM_COUNT = 2
 
-    # 시연용 기준 면적 (재배 일차, 하한 cm², 상한 cm²)
-    REFERENCE_AREA_CM2 = (
-        (1, 25, 60),
-        (7, 65, 170),
-        (14, 170, 330),
-        (21, 260, 470),
-        (30, 300, 500),
-    )
-
-    def __init__(self):
+    def __init__(self, cultivation_start):
+        self.cultivation_start = as_time(cultivation_start)
         self.detector = LeafDetector()
 
     # 저장되어 있는 과거 특정 시점 결과 가져오기
@@ -59,21 +50,10 @@ class ImageAnalyzer:
 
         return {'area_cm2': None, 'quality_flags': ['missing_image']}
 
-    # 작물의 생육 단계 파악 (초기~말기)
-    @classmethod
-    def stage_at(cls, time):
-        day = (time.date() - cls.CULTIVATION_START_TIME.date()).days + 1
-        start = 1
-        for name, end, reference in cls.STAGES:
-            if start <= day <= end:
-                return name, reference
-            start = end + 1
-        return None, None
-
     # 재배 일차별 기준 면적 사이를 시간에 따라 보간합니다.
     def reference_area_range(self, time):
-        day = 1 + (time - self.CULTIVATION_START_TIME) / timedelta(days=1)
-        points = self.REFERENCE_AREA_CM2
+        day = 1 + (time - self.cultivation_start) / timedelta(days=1)
+        points = LettuceGuide.LEAF_AREA_RANGES_CM2
         if day < points[0][0] or day >= points[-1][0] + 1:
             return None, None
 
@@ -97,7 +77,9 @@ class ImageAnalyzer:
         if area is not None and prior_area is not None and prior_area > 0:
             rate = round((area - prior_area) / prior_area * 100, 10)
 
-        stage, reference = self.stage_at(time)
+        day = LettuceGuide.cultivation_day(self.cultivation_start, time)
+        stage = LettuceGuide.stage_for(day) if time >= self.cultivation_start else None
+        reference = stage['growth_rate_pct'] if stage else None
         ratio = None
         status = '판단 보류'
         message = '3일 전 같은 시각의 유효 면적과 양수인 단계별 기준 성장률이 필요합니다.'
@@ -124,7 +106,7 @@ class ImageAnalyzer:
         
         return {
             'timestamp': time.isoformat(),
-            'stage': stage,
+            'stage': stage['name'] if stage else None,
             'area_cm2': area, 'quality_flags': list(measurement.get('quality_flags', [])), 'status': status,
             'previous_timestamp': prior_time.isoformat(), 'previous_area_cm2': prior_area,
             'growth_rate_pct': rate, 'reference_growth_pct': reference,
@@ -165,8 +147,8 @@ class ImageAnalyzer:
 
 
 class GrowthAnalyzer:
-    def __init__(self):
-        self.image_analyzer = ImageAnalyzer()
+    def __init__(self, cultivation_start):
+        self.image_analyzer = ImageAnalyzer(cultivation_start)
 
     def analyze(self, time):
         now = as_time(time)
@@ -186,7 +168,7 @@ class GrowthAnalyzer:
 
         image_analyzer = self.image_analyzer
         history = []
-        time = image_analyzer.CULTIVATION_START_TIME
+        time = image_analyzer.cultivation_start
         hour = timedelta(hours=1)
         while time <= capture_time:
             lower, upper = image_analyzer.reference_area_range(time)
