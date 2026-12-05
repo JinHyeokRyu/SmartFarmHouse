@@ -11,6 +11,7 @@ from flask import Flask, Response, abort, jsonify, send_file, send_from_director
 from werkzeug.serving import make_server
 from werkzeug.utils import safe_join
 
+from scripts.environment_data import EnvironmentData
 from scripts.growth_analysis import BASE, DATA_DIR, IMAGE_DIR, RESULT_DIR, GrowthAnalyzer, as_time
 from scripts.leaf_area_detect import generate_past_results
 
@@ -59,6 +60,14 @@ def dashboard():
     return send_from_directory(BASE, 'index.html')
 
 
+# 환경변수 연동
+@app.get('/api/environment')
+def environment():
+    result = EnvironmentData().get_dashboard(as_time(EXAMPLE_TIME))
+    return jsonify(result)
+
+
+# 생육현황 연동
 @app.get('/api/growth')
 def growth():
     with analysis_lock:

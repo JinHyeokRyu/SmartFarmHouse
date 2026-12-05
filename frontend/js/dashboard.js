@@ -1,7 +1,5 @@
 // 화면 상태와 브라우저 저장소
 let current = 'home';
-let selected = 0;
-let period = '일';
 const content = document.querySelector('#content');
 const dialog = document.querySelector('#detail');
 const storeKey = 'lettuce-farm-v2';
@@ -90,197 +88,15 @@ function farmDays() {
     : null;
 }
 
-function banner() {
+function banner(note = '') {
   const days = farmDays();
   return `<div class="banner">
     <span class="leaf">🌿</span>
     <div>
       <strong>${esc(db.farm.variety)}${days ? ' · 재배 ' + days + '일째' : ''}</strong>
-      <p>${esc(db.farm.name)} · 환경 센서는 가상 데이터</p>
+      <p>${esc(db.farm.name)}${note ? ' · ' + esc(note) : ''}</p>
     </div>
   </div>`;
-}
-
-// 환경 측정값과 차트
-const metrics = [
-  {
-    name: '하루 누적광량',
-    value: '14.8',
-    unit: 'mol/m²/day',
-    color: '#b79647',
-    range: '오늘 자정부터 누적',
-    min: 0,
-    max: 22,
-    base: 14.8
-  },
-  {
-    name: '상대습도',
-    value: '68',
-    unit: '%',
-    color: '#559a9a',
-    range: '예시 관리 범위 60–80%',
-    min: 40,
-    max: 90,
-    base: 68
-  },
-  {
-    name: '토양 산도',
-    value: '6.2',
-    unit: 'pH',
-    color: '#9b85b2',
-    range: '예시 관리 범위 pH 5.5–6.5',
-    min: 4.5,
-    max: 8,
-    base: 6.2
-  },
-  {
-    name: '토양 수분',
-    value: '42',
-    unit: '% (VWC)',
-    color: '#6a9670',
-    range: '예시 관리 범위 35–55%',
-    min: 10,
-    max: 70,
-    base: 42
-  }
-];
-
-function values(i, p) {
-  const m = metrics[i];
-  const n = p === '월' ? 30 : p === '주' ? 7 : p === '12시간' ? 13 : 25;
-  return Array.from({ length: n }, (_, j) => {
-    if (i === 0 && ['일', '12시간'].includes(p)) return 14.8 * Math.pow(j / (n - 1), 1.5);
-    let v =
-      m.base +
-      Math.sin(j * 0.61 + i + p.length) * ((m.max - m.min) * 0.09) +
-      Math.cos(j * 1.7 + i) * ((m.max - m.min) * 0.025);
-    return Math.max(m.min, Math.min(m.max, v));
-  });
-}
-
-function chart(i, p, large = false) {
-  const m = metrics[i];
-  const v = values(i, p);
-  const w = 720;
-  const h = large ? 290 : 130;
-  const l = large ? 48 : 0;
-  const r = large ? 20 : 0;
-  const t = 15;
-  const b = large ? 38 : 10;
-  const x = (j) => l + (j * (w - l - r)) / (v.length - 1);
-  const y = (a) => t + ((m.max - a) / (m.max - m.min)) * (h - t - b);
-  const path = v.map((a, j) => (j ? 'L' : 'M') + x(j).toFixed(1) + ',' + y(a).toFixed(1)).join(' ');
-  let grid = '';
-  for (let k = 0; k < 4; k++) {
-    let a = m.min + ((m.max - m.min) * k) / 3;
-    grid += `<line
-      x1="${l}"
-      x2="${w - r}"
-      y1="${y(a)}"
-      y2="${y(a)}"
-      stroke="#edf0e9"
-      ${large ? '' : 'stroke-dasharray="4 5"'}
-    />`;
-    if (large)
-      grid += `<text x="${l - 9}" y="${y(a) + 4}" text-anchor="end">${a.toFixed(i === 2 ? 1 : 0)}</text>`;
-  }
-  let labels =
-    p === '12시간'
-      ? ['현재−12시간', '−6시간', '현재']
-      : p === '일'
-        ? ['00:00', '12:00', '24:00']
-        : p === '주'
-          ? ['6일 전', '3일 전', '오늘']
-          : ['29일 전', '15일 전', '오늘'];
-  if (large)
-    labels.forEach(
-      (a, j) =>
-        (grid += `<text
-          x="${l + (j * (w - l - r)) / 2}"
-          y="${h - 9}"
-          text-anchor="${j === 0 ? 'start' : j === 2 ? 'end' : 'middle'}"
-          >${a}</text
-        >`)
-    );
-  return `<svg
-    class="${large ? 'large-chart' : 'chart'}"
-    viewBox="0 0 ${w} ${h}"
-    role="img"
-    aria-label="${m.name} ${p} 가상 데이터 차트"
-  >
-    <defs>
-      <linearGradient id="fill-${i}-${large}" x1="0" y1="0" x2="0" y2="1">
-        <stop stop-color="${m.color}" stop-opacity=".18" />
-        <stop offset="1" stop-color="${m.color}" stop-opacity="0" />
-  </linearGradient>
-    </defs>
-    ${grid}
-    <path d="${path} L${w - r},${h - b} L${l},${h - b}Z" fill="url(#fill-${i}-${large})" />
-    <path
-      d="${path}"
-      fill="none"
-      stroke="${m.color}"
-      stroke-width="${large ? 3 : 2.5}"
-      stroke-linejoin="round"
-    />
-  </svg>`;
-}
-
-function cards() {
-  return (
-    '<div class="grid">' +
-    metrics
-      .map(
-        (m, i) =>
-          `<button class="card" data-metric="${i}" aria-label="${m.name} 확대 차트 열기">
-            <div class="card-head">
-              <span class="label">${m.name}</span
-              ><span class="badge">${i === 0 ? '오늘 누적' : '예시 측정값'}</span>
-            </div>
-            <div class="value">${m.value}<span class="unit">${m.unit}</span></div>
-            <div class="hint">${m.range}</div>
-            ${chart(i, '일')}
-            <div class="axis"><span>00:00</span><span>12:00</span><span>24:00</span></div>
-            <div class="card-foot">
-              <span>오늘의 변화 · 가상 데이터</span><span>확대 보기 ↗</span>
-            </div>
-          </button>`
-      )
-      .join('') +
-    '</div>'
-  );
-}
-
-function renderDetail() {
-  const m = metrics[selected];
-  document.querySelector('#modal-title').textContent = m.name;
-  document.querySelector('#modal-value').innerHTML =
-    m.value +
-    `<span class="unit">${m.unit} · ${selected === 0 ? '오늘 누적' : '예시 측정값'}</span>`;
-  document.querySelector('.periods').innerHTML = ['12시간', '일', '주', '월']
-    .map(
-      (p) =>
-        `<button
-          data-period="${p}"
-          class="${p === period ? 'selected' : ''}"
-          aria-pressed="${p === period}"
-        >
-          ${p}
-        </button>`
-    )
-    .join('');
-  document.querySelector('#chart-range').textContent =
-    period === '일'
-      ? '오늘 00:00–24:00 · 하루 시뮬레이션'
-      : period === '12시간'
-        ? '최근 12시간 · 시뮬레이션'
-        : period === '주'
-          ? '최근 7일 · 일별 예시'
-          : '최근 30일 · 일별 예시';
-  document.querySelector('#expanded-chart').innerHTML = chart(selected, period, true);
-  document.querySelector('#legend').innerHTML =
-    `<span class="dot" style="background:${m.color}"></span>${m.name} (${m.unit})` +
-    (selected === 0 ? '<br>12시간·일: 오늘 누적량의 예시 흐름 / 주·월: 각 날짜의 하루 누적량' : '');
 }
 
 // 절약현황
@@ -660,7 +476,7 @@ function render() {
   };
   document.querySelector('#page-title').textContent = titles[current][0];
   document.querySelector('#page-description').textContent = titles[current][1];
-  if (current === 'environment') content.innerHTML = banner() + cards();
+  if (current === 'environment') loadEnvironmentPage(content);
   if (current === 'home')
     content.innerHTML =
       banner() +
@@ -757,22 +573,9 @@ function openEditor(kind, id = null) {
 // 버튼과 입력 이벤트
 document.addEventListener('click', (e) => {
   const nav = e.target.closest('[data-page]');
-  const card = e.target.closest('[data-metric]');
-  const p = e.target.closest('[data-period]');
   if (nav) {
     current = nav.dataset.page;
     render();
-  }
-  if (card) {
-    selected = Number(card.dataset.metric);
-    period = '일';
-    renderDetail();
-    dialog.showModal();
-  }
-  if (p) {
-    period = p.dataset.period;
-    renderDetail();
-    document.querySelector(`[data-period="${period}"]`).focus();
   }
 });
 document.querySelector('.close').onclick = () => dialog.close();

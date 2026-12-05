@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>잎새 · 상추 스마트팜</title>
     <link rel="stylesheet" href="./frontend/css/dashboard.css" />
+    <script src="./frontend/js/environment.js" defer></script>
     <script src="./frontend/js/growth.js" defer></script>
     <script src="./frontend/js/dashboard.js" defer></script>
   </head>
   <body>
     <header>
       <div class="brand">🌱 잎새<span>LETTUCE SMART FARM</span></div>
-      <span class="demo">가상 데이터 · DEMO</span>
+      <span class="demo">시연 대시보드</span>
     </header>
     <main>
       <div class="topline">
@@ -27,9 +28,6 @@
         </div>
       </div>
       <div id="content"></div>
-      <p class="notice">
-        ⓘ 환경 센서 수치·그래프는 가상 데이터입니다.
-      </p>
     </main>
 
     <dialog id="detail" aria-labelledby="modal-title">
@@ -41,11 +39,11 @@
         <button class="close" aria-label="확대 차트 닫기">×</button>
       </div>
       <div id="modal-value" class="value"></div>
+      <p id="metric-status" class="hint"></p>
       <div class="periods" role="group" aria-label="차트 조회 기간"></div>
       <div id="chart-range" class="hint"></div>
       <div id="expanded-chart"></div>
       <p class="legend" id="legend"></p>
-      <p class="hint">가상 데이터 · 기간별 차트는 예시 데이터로 구성되어 있습니다.</p>
     </dialog>
 
     <dialog id="editor" aria-labelledby="editor-title">

@@ -1493,6 +1493,69 @@ form .action {
     padding: 16px;
   }
 }
+.env-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 3px 4px 12px;
+}
+.env-grid {
+  flex: 1 0 auto;
+  grid-template-rows: repeat(3, auto);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.env-grid .card:first-child {
+  grid-column: 1 / -1;
+}
+.env-grid .badge {
+  color: #53605a;
+  background: #edf0ee;
+}
+.env-grid .badge[data-status='적정'] {
+  color: #23603e;
+  background: #e2f1e4;
+}
+.env-grid .badge[data-status='주의'] {
+  color: #805509;
+  background: #fff0cd;
+}
+.env-grid .badge[data-status='위험'] {
+  color: #9d3435;
+  background: #fce5e3;
+}
+.env-grid .chart {
+  flex: 1 0 auto;
+  height: clamp(45px, 6vh, 84px);
+}
+.env-grid .card:first-child .chart {
+  height: clamp(55px, 8vh, 110px);
+}
+.env-range-fill {
+  fill: #e8f1e1;
+}
+.env-range-line {
+  stroke: #a5bb9e;
+}
+.env-target-line {
+  stroke: #9c7a37;
+}
+.env-range-key,
+.env-target-key {
+  display: inline-block;
+  width: 20px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.env-range-key {
+  height: 10px;
+  border-block: 2px dashed #a5bb9e;
+  background: #e8f1e1;
+}
+.env-target-key {
+  border-top: 2px dashed #9c7a37;
+}
 .gr-wrap {
   --dg: #14502f;
   flex: 1;

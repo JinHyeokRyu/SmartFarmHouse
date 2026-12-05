@@ -24,6 +24,8 @@ def as_time(value):
 
 class ImageAnalyzer:
     CULTIVATION_START_TIME = datetime(2024, 2, 21, 18)
+    # 생육 단계, 마지막 재배 일차, 기준 3일 성장률(%)
+    STAGES = (('초기', 10, 50), ('중기', 20, 35), ('말기', 30, 15))
     COMPARE_DAYS = 3
     SLOW_RATIO = 0.6
     DROP_PCT = 25
@@ -39,9 +41,6 @@ class ImageAnalyzer:
     )
 
     def __init__(self):
-        # 생육 단계, 마지막 재배 일차, 기준 3일 성장률(%)
-        self.stages = [('초기', 10, 50), ('중기', 20, 35), ('말기', 30, 15)] 
-        # self.stages = [('초기', 7, 100), ('중기', 14, 75), ('말기', 30, 20)] 
         self.detector = LeafDetector()
 
     # 저장되어 있는 과거 특정 시점 결과 가져오기
@@ -61,10 +60,11 @@ class ImageAnalyzer:
         return {'area_cm2': None, 'quality_flags': ['missing_image']}
 
     # 작물의 생육 단계 파악 (초기~말기)
-    def _stage(self, time):
-        day = (time.date() - self.CULTIVATION_START_TIME.date()).days + 1
+    @classmethod
+    def stage_at(cls, time):
+        day = (time.date() - cls.CULTIVATION_START_TIME.date()).days + 1
         start = 1
-        for name, end, reference in self.stages:
+        for name, end, reference in cls.STAGES:
             if start <= day <= end:
                 return name, reference
             start = end + 1
@@ -97,7 +97,7 @@ class ImageAnalyzer:
         if area is not None and prior_area is not None and prior_area > 0:
             rate = round((area - prior_area) / prior_area * 100, 10)
 
-        stage, reference = self._stage(time)
+        stage, reference = self.stage_at(time)
         ratio = None
         status = '판단 보류'
         message = '3일 전 같은 시각의 유효 면적과 양수인 단계별 기준 성장률이 필요합니다.'
