@@ -1,6 +1,5 @@
 const environmentMetrics = [
   { key: 'dli', name: '하루 누적광량', unit: 'mol/m²/day', color: '#b79647' },
-  { key: 'ppfd', name: '순간 광량 (PPFD)', unit: 'µmol/m²/s', color: '#b07e43' },
   { key: 'humidity', name: '상대습도', unit: '%', color: '#559a9a' },
   { key: 'soil_ph', name: '토양 산도', unit: 'pH', color: '#9b85b2' },
   { key: 'soil_moisture', name: '토양 수분', unit: '% VWC', color: '#6a9670' }
@@ -28,7 +27,6 @@ function referenceLegend(metric, label) {
 }
 
 function chartReferences(metric, series) {
-  if (metric.key === 'ppfd') return [];
   const bands = [];
   for (const { start, end, reference } of series.bands) {
     const [min, max] = metric.key === 'dli'
@@ -44,7 +42,6 @@ function chartReferences(metric, series) {
 // 엑셀의 현지 시각을 브라우저 시간대와 관계없이 같은 축에 표시합니다.
 function environmentChart(metric, series, bands, byDay, large = false) {
   const isDli = metric.key === 'dli';
-  const hasGradient = isDli || metric.key === 'ppfd';
   const asMillis = (stamp) => Date.parse(stamp + 'Z');
   const start = asMillis(series.start);
   const end = asMillis(series.end);
@@ -64,7 +61,7 @@ function environmentChart(metric, series, bands, byDay, large = false) {
   const min = Math.min(...bounds, ...values);
   const max = Math.max(...bounds, ...values);
   const pad = Math.max((max - min) * 0.1, metric.key === 'soil_ph' ? 0.03 : 0.1);
-  const low = ['dli', 'ppfd'].includes(metric.key) ? 0 : Math.max(0, min - pad);
+  const low = isDli ? 0 : Math.max(0, min - pad);
   const high = max + pad;
   const x = (t) => left + (t - start) / Math.max(axisEnd - start, 1) * (right - left);
   const pointX = (t) => x(byDay ? t + day / 2 : t);
@@ -94,7 +91,7 @@ function environmentChart(metric, series, bands, byDay, large = false) {
     const path = group.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
     const firstX = group[0].x;
     const lastX = group.at(-1).x;
-    const fill = hasGradient && group.length > 1
+    const fill = isDli && group.length > 1
       ? `<polygon points="${firstX},${bottom} ${path} ${lastX},${bottom}" fill="url(#${gradientId})"/>`
       : '';
     const dots = large || group.length === 1 ? group.map(({ x, y, row }) =>
@@ -122,7 +119,7 @@ function environmentChart(metric, series, bands, byDay, large = false) {
       <path d="M${x1},${upper} H${x2} M${x1},${lower} H${x2}" fill="none" class="env-range-line"
         stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/></g>`;
   });
-  const gradient = hasGradient ? `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">
+  const gradient = isDli ? `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="${metric.color}" stop-opacity=".18"/><stop offset="1" stop-color="${metric.color}" stop-opacity="0"/>
   </linearGradient></defs>` : '';
   const description = bands.length ? (isDli ? '과 생육 단계별 목표치' : '과 생육 단계별 적정 범위') : '';
@@ -139,15 +136,11 @@ function environmentCard(metric, data) {
   const latest = data.day.records.at(-1);
   const status = data.statuses[metric.key]?.label;
   const badge = status ? `<span class="badge" data-status="${status}">${status}</span>` : '';
-  let hint = '';
-  if (metric.key !== 'ppfd') {
-    const label = data.reference ? referenceLegend(metric, targetLabel(metric, data.reference)) : '재배 기간 밖';
-    hint = `<div class="hint">${label}</div>`;
-  }
+  const label = data.reference ? referenceLegend(metric, targetLabel(metric, data.reference)) : '재배 기간 밖';
   return `<button class="card" data-metric="${metric.key}" aria-label="${metric.name} · ${status ? status + ' · ' : ''}확대 차트 열기">
     <div class="card-head"><span class="label">${metric.name}</span>${badge}</div>
     <div class="value">${sensorValue(latest?.[metric.key])}<span class="unit">${metric.unit}</span></div>
-    ${hint}
+    <div class="hint">${label}</div>
     ${environmentChart(metric, data.day, chartReferences(metric, data.day), false)}
     <div class="card-foot"><span>${latest ? sensorTime(latest.timestamp) : '당일 기록 없음'}</span><span>확대 보기 ↗</span></div>
   </button>`;
@@ -198,9 +191,7 @@ async function loadEnvironmentPage(container) {
     const response = await fetch('/api/environment', { cache: 'no-store' });
     if (!response.ok) throw new Error('환경 기록 조회 실패');
     const data = await response.json();
-    const stage = data.stage ? ` · ${data.stage} ${data.cultivation_day}일차` : '';
-    page.innerHTML = banner('기준 시각 ' + sensorTime(data.as_of) + stage) +
-      `<div class="grid env-grid">${environmentMetrics.map((m) => environmentCard(m, data)).join('')}</div>`;
+    page.innerHTML = `<div class="grid env-grid">${environmentMetrics.map((m) => environmentCard(m, data)).join('')}</div>`;
     page.onclick = (event) => {
       const card = event.target.closest('[data-metric]');
       if (card) showEnvironmentDetail(environmentMetrics.find((m) => m.key === card.dataset.metric), data);

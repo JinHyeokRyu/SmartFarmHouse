@@ -771,9 +771,6 @@ main {
   .stat {
     padding: 12px;
   }
-  .banner p {
-    display: none;
-  }
 }
 @media (max-height: 470px) {
   body {
@@ -1503,11 +1500,8 @@ form .action {
 }
 .env-grid {
   flex: 1 0 auto;
-  grid-template-rows: repeat(3, auto);
+  grid-template-rows: repeat(2, 1fr);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.env-grid .card:first-child {
-  grid-column: 1 / -1;
 }
 .env-grid .badge {
   color: #53605a;
@@ -1528,9 +1522,6 @@ form .action {
 .env-grid .chart {
   flex: 1 0 auto;
   height: clamp(45px, 6vh, 84px);
-}
-.env-grid .card:first-child .chart {
-  height: clamp(55px, 8vh, 110px);
 }
 .env-range-fill {
   fill: #e8f1e1;

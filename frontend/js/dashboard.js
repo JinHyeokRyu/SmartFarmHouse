@@ -5,7 +5,6 @@ const dialog = document.querySelector('#detail');
 const storeKey = 'lettuce-farm-v2';
 const initial = {
   farm: {
-    name: '나의 상추 농장',
     variety: '청치마 상추',
     start: ''
   },
@@ -88,15 +87,29 @@ function farmDays() {
     : null;
 }
 
-function banner(note = '') {
+function banner() {
   const days = farmDays();
   return `<div class="banner">
     <span class="leaf">🌿</span>
     <div>
       <strong>${esc(db.farm.variety)}${days ? ' · 재배 ' + days + '일째' : ''}</strong>
-      <p>${esc(db.farm.name)}${note ? ' · ' + esc(note) : ''}</p>
+      <p hidden></p>
     </div>
   </div>`;
+}
+
+// 메인 화면에 시연 시각과 생육 단계 표시
+async function loadFarmBanner(info) {
+  try {
+    const response = await fetch('/api/environment', { cache: 'no-store' });
+    if (!response.ok) return;
+    const data = await response.json();
+    const stage = data.stage ? ` · ${data.stage} ${data.cultivation_day}일차` : '';
+    info.textContent = `기준 시각 ${sensorTime(data.as_of)}${stage}`;
+    info.hidden = false;
+  } catch {
+    // 조회 실패 시 기존 농장 정보 표시
+  }
 }
 
 // 절약현황
@@ -477,7 +490,7 @@ function render() {
   document.querySelector('#page-title').textContent = titles[current][0];
   document.querySelector('#page-description').textContent = titles[current][1];
   if (current === 'environment') loadEnvironmentPage(content);
-  if (current === 'home')
+  if (current === 'home') {
     content.innerHTML =
       banner() +
       '<div class="home-menu" aria-label="농장 주요 기능">' +
@@ -497,6 +510,8 @@ function render() {
         )
         .join('') +
       '</div>';
+    loadFarmBanner(content.querySelector('.banner p'));
+  }
   if (current === 'growth') loadGrowthPage(content);
   if (current === 'savings') content.innerHTML = savings();
   if (current === 'placement') content.innerHTML = placement();
