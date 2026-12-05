@@ -89,7 +89,7 @@ def growth():
 
 @app.get('/growth-images/<filename>')
 def growth_preview(filename):
-    image_path = safe_join(RESULT_DIR, filename)
+    image_path = safe_join(RESULT_DIR / 'img', filename)
     if image_path is None or not filename.endswith('.png'):
         abort(404)
     # 분석 이미지 저장이 끝난 뒤 미리보기 읽기

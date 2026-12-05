@@ -1,14 +1,26 @@
-import json
+import csv
 import math
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import cv2
 import numpy as np
 from PIL import Image
 
 
-# B34 주변 포트 격자(217.2 × 228 px)를 밀도 기준 재배 면적(400 cm²)으로 환산합니다.
+# 픽셀을 면적으로 환산
 CM2_PER_PX2 = 400 / (217.2 * 228)
+RESULT_DIR = Path(__file__).resolve().parents[1] / 'results'
+RESULT_FILE = 'leaf_areas.csv'
+
+
+# CSV의 분석 결과를 촬영 시각별로 가져오기
+def read_leaf_csv(result_dir):
+    path = result_dir / RESULT_FILE
+    if not path.is_file():
+        return {}
+    with path.open(encoding='utf-8-sig', newline='') as file:
+        return {row['timestamp']: row for row in csv.DictReader(file)}
 
 
 class LeafDetector:
@@ -90,7 +102,7 @@ class LeafDetector:
         Image.fromarray(images).save(save_path)
 
 
-    def detect(self, image_path, save_path):
+    def detect(self, image_path, save_path, *, result_dir=None):
         image_path = Path(image_path)
         with Image.open(image_path) as image:
             rgb = np.array(image.convert('RGB'))
@@ -111,24 +123,32 @@ class LeafDetector:
         path = Path(save_path)
         path.parent.mkdir(parents=True, exist_ok=True)
         self._save_preview(rgb, mask, path)
-        with path.with_suffix('.json').open('w', encoding='utf-8') as file:
-            json.dump(result, file, ensure_ascii=False, indent=2)
+        result_dir = Path(result_dir) if result_dir is not None else path.parent
+        result_dir.mkdir(parents=True, exist_ok=True)
+        rows = read_leaf_csv(result_dir)
+        rows[image_path.stem] = {**result, 'quality_flags': '|'.join(flags)}
+        with TemporaryDirectory(dir=result_dir) as folder:
+            temp_path = Path(folder) / RESULT_FILE
+            with temp_path.open('w', encoding='utf-8-sig', newline='') as file:
+                writer = csv.DictWriter(file, fieldnames=result.keys())
+                writer.writeheader()
+                writer.writerows(rows.values())
+            temp_path.replace(result_dir / RESULT_FILE)
     
         return result
 
 
-# 종료 시각까지의 잎 면적 JSON과 검출 이미지 저장
+# 종료 시각까지의 잎 면적 CSV와 검출 이미지 저장
 def generate_past_results(image_dir, result_dir, end_time):
     leaf_detector = LeafDetector()
     for img_path in sorted(image_dir.glob('*.png')):
         if img_path.stem > end_time:
             break
-        leaf_detector.detect(img_path, result_dir / img_path.name)
+        leaf_detector.detect(img_path, result_dir / 'img' / img_path.name, result_dir=result_dir)
 
 
 if __name__ == '__main__':
     BASE = Path(__file__).resolve().parents[1]
     img_dir = BASE / 'data' / 'images'
-    save_dir = BASE / 'results'
     END_TIME = '2024-02-27_2200'
-    generate_past_results(img_dir, save_dir, END_TIME)
+    generate_past_results(img_dir, RESULT_DIR, END_TIME)
