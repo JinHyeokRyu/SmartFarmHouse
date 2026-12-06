@@ -70,6 +70,27 @@ def environment():
     return jsonify(result)
 
 
+@app.get('/api/placement')
+def placement():
+    """품종별 화분 배치 추천 결과를 JSON으로 반환합니다."""
+    variety = request.args.get('variety', '청치마').strip() or '청치마'
+    try:
+        # 날씨 값이 모두 전달된 경우 AI 판단과 동일한 보정값으로 계산합니다.
+        weather = {}
+        for key in ('rad', 'max', 'min'):
+            raw = request.args.get(key)
+            if raw is not None and raw != '':
+                weather[key] = float(raw)
+        result = recommend_placement(variety, weather if len(weather) == 3 else None)
+        return jsonify(result)
+    except Exception:
+        app.logger.exception('화분 배치 추천 계산 중 오류가 발생했습니다.')
+        return jsonify({
+            'error': 'placement_calculation_failed',
+            'message': '화분 배치 추천 결과를 계산하지 못했습니다.'
+        }), 500
+
+
 # 잎 면적 분석 결과와 과거 기록 반환
 @app.get('/api/growth')
 def growth():
