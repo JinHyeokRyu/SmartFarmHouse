@@ -302,6 +302,8 @@ async function loadWeather() {
   }
   const el = document.querySelector('#pl-weather');
   if (el) el.innerHTML = weatherCard();
+  // 날씨 카드의 추천이 갱신되면 배치도도 같은 날씨 데이터로 재계산합니다.
+  if (current === 'placement') loadPythonPlacement();
 }
 
 function judge(w) {
@@ -411,10 +413,17 @@ function placement() {
 
 async function loadPythonPlacement() {
   const target = document.querySelector('#pl-placement-content');
-  if (!target) return;
+  if (!target || weatherState === 'loading') return;
 
   try {
-    const response = await fetch(`/api/placement?variety=${encodeURIComponent(placeVariety || '청치마')}`);
+    const params = new URLSearchParams({ variety: placeVariety || '청치마' });
+    // AI 판단과 배치 순위에 동일한 날씨 입력값을 전달합니다.
+    if (weatherState === 'ok' && wx) {
+      params.set('rad', wx.rad ?? 14);
+      params.set('max', wx.max);
+      params.set('min', wx.min);
+    }
+    const response = await fetch(`/api/placement?${params.toString()}`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const result = await response.json();
 
