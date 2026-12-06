@@ -302,6 +302,8 @@ async function loadWeather() {
   }
   const el = document.querySelector('#pl-weather');
   if (el) el.innerHTML = weatherCard();
+  // 날씨 카드의 추천이 갱신되면 배치도도 같은 날씨 데이터로 재계산합니다.
+  if (current === 'placement') loadPythonPlacement();
 }
 
 function judge(w) {
@@ -394,84 +396,83 @@ function placement() {
   if (!placeVariety)
     placeVariety =
       Object.keys(varieties).find((v) => String(db.farm.variety).includes(v)) || '청치마';
-  const sc = zones.map((z) => ({ ...z, score: zoneScore(z) }));
-  const order = [...sc].sort((a, b) => b.score - a.score);
-  const best = order[0];
-  const lab = { first: '1순위', second: '2순위', bad: '비추천' };
-  const rank = (z) => {
-    const i = order.findIndex((o) => o.id === z.id);
-    return z.score < 60 ? 'bad' : i === 0 ? 'first' : i === 1 ? 'second' : 'bad';
-  };
-  const pots = '<div class="pl-pots">' + '<i></i>'.repeat(7) + '<span>화분</span></div>';
-  const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
-  const tips = [
-    [
-      svg(
-        '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
-      ),
-      '채광 14~16 DLI'
-    ],
-    [
-      svg('<path d="M10 4a2 2 0 014 0v9.5a4 4 0 11-4 0z"/><path d="M12 9v7"/>'),
-      '적온 15~20℃ (웃자람·추대 예방)'
-    ],
-    [
-      svg(
-        '<rect x="2" y="8" width="20" height="8" rx="1" transform="rotate(-30 12 12)"/><path d="M8 11l1.5 1M11 9.5l1 1.7M14 8l1.5 1.3"/>'
-      ),
-      '화분 간격 15~20cm'
-    ]
-  ];
+
+  // 배치 계산은 Python(/api/placement)에서 수행하고, 이 함수는 결과를 화면에 표시합니다.
+  setTimeout(loadPythonPlacement, 0);
+
   return `<div class="pl-wrap">
     <div class="pl-top">
-      <span class="pl-pill"
-        >${best.score >= 60
-          ? `✔ 1순위 추천 · ${best.name} 1열 (적합도 ${best.score}%)`
-          : '권장 구역 없음 · 보조등 설치를 고려해 보세요'}</span
-      >
+      <span class="pl-pill" id="pl-recommendation">Python 배치 추천 결과를 불러오는 중...</span>
     </div>
     <div class="pl-weather" id="pl-weather">${weatherCard()}</div>
-    <div class="pl-grid">
+    <div id="pl-placement-content" class="pl-grid">
+      <div class="pl-card"><p>Python에서 구역별 적합도를 계산하고 있습니다...</p></div>
+    </div>
+  </div>`;
+}
+
+async function loadPythonPlacement() {
+  const target = document.querySelector('#pl-placement-content');
+  if (!target || weatherState === 'loading') return;
+
+  try {
+    const params = new URLSearchParams({ variety: placeVariety || '청치마' });
+    // AI 판단과 배치 순위에 동일한 날씨 입력값을 전달합니다.
+    if (weatherState === 'ok' && wx) {
+      params.set('rad', wx.rad ?? 14);
+      params.set('max', wx.max);
+      params.set('min', wx.min);
+    }
+    const response = await fetch(`/api/placement?${params.toString()}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const result = await response.json();
+
+    const tips = [
+      ['<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', '채광 14~16 DLI'],
+      ['<path d="M10 4a2 2 0 014 0v9.5a4 4 0 11-4 0z"/><path d="M12 9v7"/>', '적온 15~20℃ (웃자람·추대 예방)'],
+      ['<rect x="2" y="8" width="20" height="8" rx="1" transform="rotate(-30 12 12)"/><path d="M8 11l1.5 1M11 9.5l1 1.7M14 8l1.5 1.3"/>', '화분 간격 15~20cm']
+    ];
+    const svg = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+    const pots = '<div class="pl-pots">' + '<i></i>'.repeat(7) + '<span>화분</span></div>';
+
+    document.querySelector('#pl-recommendation').textContent = result.recommendation;
+    target.innerHTML = `
       <div class="pl-card">
         <h3>실내 구역별 화분 배치도</h3>
         <div class="room">
           <div class="window">남향 창문</div>
-          ${sc
-            .map((z) => {
-              const r = rank(z);
-              return `<div class="pl-zone ${r}">
-                <div class="pl-head">
-                  <span class="pl-id">${z.id}</span>
-                  <div class="pl-txt">
-                    <b><em>${lab[r]}</em> ${z.name} · 적합도 ${z.score}%</b
-                    ><small>DLI ${z.dli.toFixed(1)} · ${z.temp.toFixed(1)}℃</small>
-                  </div>
+          ${result.zones.map((zone) => `
+            <div class="pl-zone ${zone.rank}">
+              <div class="pl-head">
+                <span class="pl-id">${zone.id}</span>
+                <div class="pl-txt">
+                  <b><em>${zone.rank_label}</em> ${zone.name} · 적합도 ${zone.score}%</b>
+                  <small>DLI ${Number(zone.dli).toFixed(1)} · ${Number(zone.temp).toFixed(1)}℃</small>
                 </div>
-                ${r === 'first' ? pots : ''}
-              </div>`;
-            })
-            .join('')}
+              </div>
+              ${zone.rank === 'first' ? pots : ''}
+            </div>
+          `).join('')}
         </div>
       </div>
       <div class="pl-card">
         <h3>배치 사유 및 관리 팁</h3>
-        ${tips.map(([i, t]) => `<div class="pl-tip">${i}<span>${t}</span></div>`).join('')}
-        <p class="pl-guide"><b>${placeVariety}</b> · ${varieties[placeVariety]}</p>
+        ${tips.map(([path, label]) => `<div class="pl-tip">${svg(path)}<span>${label}</span></div>`).join('')}
+        <p class="pl-guide"><b>${result.variety}</b> · ${result.variety_tip}</p>
         <div class="pl-chips" role="group" aria-label="상추 품종 선택">
-          ${Object.keys(varieties)
-            .map(
-              (v) =>
-                `<button data-variety="${v}" aria-pressed="${v === placeVariety}">${v}</button>`
-            )
-            .join('')}
+          ${Object.keys(varieties).map((v) =>
+            `<button data-variety="${v}" aria-pressed="${v === result.variety}">${v}</button>`
+          ).join('')}
         </div>
         <p class="pl-note" style="margin-top:12px">
-          구역별 광량·온도는 시연용 가상 데이터이며, 적합도는 권장 기준(14~16 DLI / 15~20℃)
-          중앙값과의 차이로 계산합니다.
+          ${result[' 기준']}<br>
+          구역별 광량·온도는 시연용 가상 데이터이며, 적합도는 Python에서 계산합니다.
         </p>
-      </div>
-    </div>
-  </div>`;
+      </div>`;
+  } catch (error) {
+    target.innerHTML = `<div class="pl-card"><p class="wx-msg">Python 배치 추천 결과를 불러오지 못했어요. Flask 서버(app.py)가 실행 중인지 확인해 주세요.</p></div>`;
+    console.error('화분 배치 API 오류:', error);
+  }
 }
 
 // 페이지 전환

@@ -7,13 +7,14 @@ from threading import Event, Lock
 from time import monotonic
 from zipfile import ZipFile
 
-from flask import Flask, Response, abort, jsonify, send_file, send_from_directory, url_for
+from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory, url_for
 from werkzeug.serving import make_server
 from werkzeug.utils import safe_join
 
 from scripts.environment_data import EnvironmentData
 from scripts.growth_analysis import BASE, DATA_DIR, IMAGE_DIR, RESULT_DIR, GrowthAnalyzer, as_time
 from scripts.leaf_area_detect import generate_past_results
+from scripts.placement import recommend_placement
 
 
 HOST = '127.0.0.1'
@@ -67,6 +68,27 @@ def environment():
     analyzer = EnvironmentData(cultivation_start=CULTIVATION_START_TIME)
     result = analyzer.get_dashboard(as_time(EXAMPLE_TIME))
     return jsonify(result)
+
+
+@app.get('/api/placement')
+def placement():
+    """품종별 화분 배치 추천 결과를 JSON으로 반환합니다."""
+    variety = request.args.get('variety', '청치마').strip() or '청치마'
+    try:
+        # 날씨 값이 모두 전달된 경우 AI 판단과 동일한 보정값으로 계산합니다.
+        weather = {}
+        for key in ('rad', 'max', 'min'):
+            raw = request.args.get(key)
+            if raw is not None and raw != '':
+                weather[key] = float(raw)
+        result = recommend_placement(variety, weather if len(weather) == 3 else None)
+        return jsonify(result)
+    except Exception:
+        app.logger.exception('화분 배치 추천 계산 중 오류가 발생했습니다.')
+        return jsonify({
+            'error': 'placement_calculation_failed',
+            'message': '화분 배치 추천 결과를 계산하지 못했습니다.'
+        }), 500
 
 
 # 잎 면적 분석 결과와 과거 기록 반환
