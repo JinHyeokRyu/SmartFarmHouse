@@ -7,13 +7,14 @@ from threading import Event, Lock
 from time import monotonic
 from zipfile import ZipFile
 
-from flask import Flask, Response, abort, jsonify, send_file, send_from_directory, url_for
+from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory, url_for
 from werkzeug.serving import make_server
 from werkzeug.utils import safe_join
 
 from scripts.environment_data import EnvironmentData
 from scripts.growth_analysis import BASE, DATA_DIR, IMAGE_DIR, RESULT_DIR, GrowthAnalyzer, as_time
 from scripts.leaf_area_detect import generate_past_results
+from scripts.placement import recommend_placement
 
 
 HOST = '127.0.0.1'
