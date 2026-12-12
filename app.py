@@ -14,12 +14,13 @@ from werkzeug.utils import safe_join
 from scripts.environment_data import EnvironmentData
 from scripts.growth_analysis import BASE, DATA_DIR, IMAGE_DIR, RESULT_DIR, GrowthAnalyzer, as_time
 from scripts.leaf_area_detect import generate_past_results
+from scripts.lettuce_value import LettuceValueCalculator
 from scripts.placement import recommend_placement
 from scripts.weather import SEOUL, fetch_weather, render_card
 
 
 HOST = '127.0.0.1'
-PORT = 5000
+PORT = 5050
 TAB_CLOSE_DELAY = 3
 CULTIVATION_START_TIME = datetime(2024, 2, 21, 18)
 EXAMPLE_TIME = '2024-02-27 22:30'
@@ -29,6 +30,27 @@ analysis_lock = Lock()
 shutdown_event = Event()
 connected_tabs = 0
 shutdown_at = None
+value_calculator = LettuceValueCalculator(
+    IMAGE_DIR, RESULT_DIR, CULTIVATION_START_TIME, EXAMPLE_TIME
+)
+
+
+@app.get('/api/lettuce-value/options')
+def lettuce_value_options():
+    return jsonify(value_calculator.options())
+
+
+@app.get('/api/lettuce-value')
+def lettuce_value():
+    try:
+        # 기존 CSV는 원자적으로 교체되며, 이 계산은 생육 결과 파일에 쓰지 않습니다.
+        result = value_calculator.calculate(request.args.get('start'), request.args.get('end'))
+        return jsonify(result)
+    except ValueError as error:
+        return jsonify({'message': str(error)}), 400
+    except Exception:
+        app.logger.error('상추 가치 계산 중 오류가 발생했습니다.')
+        return jsonify({'message': '상추 가치를 계산하지 못했습니다. 이미지 데이터를 확인해 주세요.'}), 500
 
 
 @app.get('/api/dashboard-connection')

@@ -112,130 +112,6 @@ async function loadFarmBanner(info) {
   }
 }
 
-// 절약현황
-const KAMIS = 1618;
-
-function savingsOut() {
-  const keys = ['electric', 'water', 'fertilizer', 'materials'];
-  const c = db.comparison;
-  const total = (k) => db.costs.filter((x) => x.category === k).reduce((a, x) => a + x.used, 0);
-  const realCost = db.manualCost != null ? Number(db.manualCost) : autoCost();
-  const grams = db.amount != null ? Number(db.amount) : autoGrams();
-  const demo = db.amount == null && db.manualCost == null && !autoGrams() && !autoCost();
-  const market = demo ? 28800 : Math.round((grams / 100) * KAMIS);
-  const cost = demo ? 10400 : realCost;
-  const net = market - cost;
-  const neg = net < 0;
-  const pct = market > 0 ? Math.round((Math.abs(net) / market) * 1000) / 10 : null;
-  const money = (v) => Math.abs(v).toLocaleString('ko-KR') + '원';
-  const sg = neg ? '−' : '+';
-  const max = Math.max(market, cost, 1);
-  const prev = keys.reduce((a, k) => a + Number(c[k]), 0);
-  const comparable = !!c.name && Number(c.day) === farmDays();
-  const pctText =
-    pct === null
-      ? '수확량을 기록하면 절감률을 볼 수 있어요'
-      : neg
-        ? `비용이 ${pct}% 더 들었어요`
-        : `${pct}% 비용 절감`;
-  return `<div class="sv-meta">
-      ${demo
-        ? '<span class="demo-dot"><i></i>예시 데이터 · 수확량과 비용을 등록하면 내 기록으로 바뀝니다</span>'
-        : '<span><i></i>내 기록 기준</span>'}<span
-        >KAMIS 소매가 100g당 ${KAMIS.toLocaleString('ko-KR')}원</span
-      >
-    </div>
-    <div class="sv-banner">
-      <h2><em>이번 재배</em> 누적 절약 금액 ${sg}${money(net)}</h2>
-    </div>
-    <div class="sv-cards">
-      <div class="sv-card">
-        <h3>시중 구매 예상가</h3>
-        <span class="won">₩</span>
-        <div class="num">${money(market)}</div>
-        <small
-          >KAMIS 100g당 ${KAMIS.toLocaleString('ko-KR')}원
-          기준${!demo && !grams ? ' · 수확량 미등록' : ''}</small
-        >
-      </div>
-      <div class="sv-card">
-        <h3>가정 재배 운영비</h3>
-        <span class="won">₩</span>
-        <div class="num">${money(cost)}</div>
-        <small>전력·수자원·소모품 포함 · 누적 누계 기준</small>
-      </div>
-      <div class="sv-card net ${neg ? 'neg' : ''}">
-        <h3>순 절약 금액</h3>
-        <div class="num">
-          ${sg}${money(net)}${pct === null
-            ? ''
-            : `<span class="sv-tag">(${pct}% ${neg ? '초과' : '절감'})</span>`}
-        </div>
-        <small>시중 구매 예상가 − 가정 재배 운영비</small>
-      </div>
-    </div>
-    <div class="sv-compare">
-      <h3>⇄ 시중 구매 vs 가정 재배 비용 비교</h3>
-      <div class="sv-row market">
-        <div class="fill" style="width:${(market / max) * 100}%">
-          <span>시중 마트 구매 시</span><span>${money(market)}</span>
-        </div>
-      </div>
-      <div class="sv-row home">
-        <div class="fill" style="width:${(cost / max) * 100}%">가정 직접 재배 시</div>
-        <span class="amt">${money(cost)}</span
-        ><b class="pct" ${neg ? 'style="color:#c0392b"' : ''}>${pctText}</b>
-      </div>
-      ${c.name
-        ? `<p class="sv-prev">
-            ${comparable
-              ? `${esc(c.name)} 대비 ${won(Math.abs(prev - cost))} ${prev >= cost ? '적게 사용' : '추가 사용'}`
-              : '지난 재배 비교는 재배 일차가 일치할 때 표시됩니다.'}
-          </p>`
-        : ''}
-    </div>`;
-}
-const autoGrams = () => 0;
-const autoCost = () =>
-  ['electric', 'water', 'fertilizer', 'materials'].reduce(
-    (a, k) => a + db.costs.filter((x) => x.category === k).reduce((b, x) => b + x.used, 0),
-    0
-  );
-
-function savings() {
-  const g = autoGrams();
-  const c = autoCost();
-  return `<div class="sv-wrap">
-    <div class="sv-input">
-      <div>
-        <h3>🥬 내가 관리하는 상추 양</h3>
-        <p>수확했거나 관리 중인 상추 양을 입력하면 시중에서 샀을 때의 가격과 비교해 줘요.</p>
-      </div>
-      <label class="field"
-        >상추 양 (g)<input
-          type="number"
-          min="0"
-          step="10"
-          data-sv="amount"
-          value="${db.amount ?? ''}"
-          placeholder="${g ? '기록 합계 ' + g.toLocaleString('ko-KR') : '예: 1780'}" /></label
-      ><label class="field"
-        >실제 재배 비용 (원)<input
-          type="number"
-          min="0"
-          step="100"
-          data-sv="manualCost"
-          value="${db.manualCost ?? ''}"
-          placeholder="${c ? '기록 합계 ' + c.toLocaleString('ko-KR') : '예: 10400'}" /></label
-      ><small
-        >재배 비용을 비워두면 비용 등록의 이번 사용액 합계를 사용해요. 아무것도 입력하지 않으면 예시
-        데이터가 보여요.</small
-      >
-    </div>
-    <div id="sv-out" style="display:contents">${savingsOut()}</div>
-  </div>`;
-}
-
 // 날씨와 화분 배치 추천
 const varieties = {
   청치마: '잎이 넓고 부드러운 품종이에요. 잎이 겹치지 않도록 포기 사이를 넉넉히 두세요.',
@@ -366,7 +242,7 @@ function render() {
     home: ['', '나의 작은 상추 농장, 오늘의 이야기를 만나보세요.'],
     environment: ['환경변수', '상추가 자라는 공간의 변화를 한눈에 확인하세요.'],
     growth: ['생육현황', '상단 촬영 이미지로 잎 면적을 분석하고 성장 추이를 확인하세요.'],
-    savings: ['절약현황', '이번 재배 비용과 지난 재배 기록을 비교하세요.'],
+    savings: ['상추 가치', '선택한 기간 동안 상추가 얼마나 자랐는지 확인하세요.'],
     placement: [
       '화분 배치 추천',
       '실내 구역별 광량·온도를 상추 권장 기준과 비교해 놓을 위치를 추천해요.'
@@ -382,7 +258,7 @@ function render() {
       [
         ['environment', '◫', '환경변수', '광량 · 습도 · 산도 · 수분', '환경 살펴보기'],
         ['growth', '♧', '생육현황', '이미지 기반 잎 면적 분석 · 성장 추이', '성장 확인하기'],
-        ['savings', '◷', '절약현황', '재배 비용과 지난 기록 비교', '비용 확인하기'],
+        ['savings', '◷', '상추 가치', '기간별 성장량과 상추의 추정 가치', '가치 확인하기'],
         ['placement', '▤', '화분 배치 추천', '구역별 광량 · 온도 적합도', '배치 확인하기']
       ]
         .map(
@@ -398,7 +274,7 @@ function render() {
     loadFarmBanner(content.querySelector('.banner p'));
   }
   if (current === 'growth') loadGrowthPage(content);
-  if (current === 'savings') content.innerHTML = savings();
+  if (current === 'savings') loadLettuceValuePage(content);
   if (current === 'placement') content.innerHTML = placement();
 }
 
@@ -506,14 +382,6 @@ document.addEventListener('click', (e) => {
       () => alert('위치 권한이 없어 서울 날씨를 계속 보여드려요.')
     );
   }
-});
-document.addEventListener('input', (e) => {
-  const t = e.target;
-  const k = t.dataset && t.dataset.sv;
-  if (!k) return;
-  db[k] = t.value === '' ? null : Math.max(0, Number(t.value) || 0);
-  persist();
-  document.querySelector('#sv-out').innerHTML = savingsOut();
 });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');

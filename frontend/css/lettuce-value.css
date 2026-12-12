@@ -1,0 +1,63 @@
+/* 상추 가치 페이지에만 적용: 화면 높이에 맞춰 여백과 행 높이를 줄입니다. */
+.lv-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 3px 4px;
+}
+.lv-output { display: flex; flex-direction: column; gap: 8px; }
+.lv-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 16px;
+  margin: 0;
+}
+.lv-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 12px; }
+.lv-form label.field { gap: 3px; font-size: 11px; }
+.lv-form input { padding: 5px 8px; font-size: 12px; height: 32px; }
+.lv-form .action { margin: 0; min-height: 32px; padding: 6px 20px; }
+.lv-form button:disabled { opacity: .6; cursor: wait; }
+.lv-hero {
+  border-radius: 12px;
+  padding: 10px 16px;
+  background: linear-gradient(110deg, #c5dfb9, #e6efdc);
+  color: #14502f;
+}
+.lv-eyebrow { font-size: 10px; font-weight: 700; }
+.lv-hero h2 { margin: 3px 0; font-size: clamp(16px, 1.8vw, 21px); line-height: 1.3; letter-spacing: -.4px; }
+.lv-hero p { margin: 0; font-size: 11px; line-height: 1.5; }
+.lv-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lv-metrics .lv-card { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.lv-card h3 { margin: 0; font-size: 12px; }
+.lv-metrics strong { font-size: clamp(19px, 2vw, 25px); color: #14502f; line-height: 1.3; }
+.lv-metrics small { font-size: 11px; font-weight: 400; }
+.lv-caption, .lv-note { font-size: 10px; color: var(--muted); line-height: 1.5; margin: 0; }
+.lv-basis > .lv-caption:first-of-type { margin-top: 3px; }
+.lv-note { padding: 0 3px; }
+.lv-basis table { width: 100%; border-collapse: collapse; margin: 5px 0; font-size: 12px; }
+.lv-basis th, .lv-basis td { padding: 5px 0; border-bottom: 1px solid var(--line); text-align: right; }
+.lv-basis th:first-child { text-align: left; }
+.lv-basis thead { color: var(--muted); font-size: 10px; }
+.lv-price { margin: 6px 0 3px; font-size: 11px; line-height: 1.5; color: #14502f; }
+.lv-message { background: #fff5df; color: #775316; padding: 7px 10px; border-radius: 8px; font-size: 11px; line-height: 1.5; margin: 0; }
+.lv-hero .lv-message { margin-top: 5px; padding: 4px 8px; font-size: 10px; }
+.lv-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 640px) {
+  .lv-form { grid-template-columns: 1fr 1fr auto; gap: 6px; }
+  .lv-form .action { padding-inline: 8px; font-size: 11px; }
+  .lv-card, .lv-hero { padding: 8px 10px; }
+  .lv-metrics { gap: 6px; }
+  .lv-metrics .lv-card { gap: 2px 6px; }
+  .lv-card h3 { font-size: 11px; }
+  .lv-basis table { font-size: 11px; }
+}
+@media (max-height: 700px) {
+  .lv-wrap, .lv-output { gap: 6px; }
+  .lv-card, .lv-hero { padding-block: 7px; }
+  .lv-hero h2 { font-size: 17px; }
+  .lv-basis th, .lv-basis td { padding-block: 3px; }
+  .lv-note { line-height: 1.35; }
+}
