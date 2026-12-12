@@ -280,22 +280,11 @@ const wxCode = (c) =>
 async function loadWeather() {
   weatherState = 'loading';
   try {
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${wxLoc.lat}&longitude=${wxLoc.lon}&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover&daily=temperature_2m_max,temperature_2m_min,shortwave_radiation_sum,sunshine_duration,precipitation_probability_max&timezone=auto&forecast_days=1`;
-    const r = await fetch(u);
+    // 날씨 API 호출은 Python(scripts/weather.py)에서 처리합니다.
+    const params = new URLSearchParams({ lat: wxLoc.lat, lon: wxLoc.lon });
+    const r = await fetch(`/api/weather?${params}`, { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
-    const j = await r.json();
-    const d = j.daily;
-    wx = {
-      temp: j.current.temperature_2m,
-      hum: j.current.relative_humidity_2m,
-      code: j.current.weather_code,
-      cloud: j.current.cloud_cover,
-      max: d.temperature_2m_max[0],
-      min: d.temperature_2m_min[0],
-      rad: d.shortwave_radiation_sum[0],
-      sun: (d.sunshine_duration[0] ?? 0) / 3600,
-      rain: d.precipitation_probability_max[0]
-    };
+    wx = await r.json();
     weatherState = 'ok';
   } catch (e) {
     weatherState = 'error';
