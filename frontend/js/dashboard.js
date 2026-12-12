@@ -243,6 +243,7 @@ const varieties = {
   꽃상추: '잎 끝이 곱슬거려 서로 엉키기 쉬워요. 화분 간격을 지켜 통풍을 확보하세요.',
   로메인: '잎맥이 도톰하고 곧게 자라요. 배치 간격을 넓게 두고 웃자람을 확인하세요.'
 };
+let placeVariety = '';
 let weatherState = 'idle';
 let wx = null;
 let wxLoc = { name: '서울', lat: 37.5665, lon: 126.978 };
