@@ -15,6 +15,7 @@ from scripts.environment_data import EnvironmentData
 from scripts.growth_analysis import BASE, DATA_DIR, IMAGE_DIR, RESULT_DIR, GrowthAnalyzer, as_time
 from scripts.leaf_area_detect import generate_past_results
 from scripts.placement import recommend_placement
+from scripts.weather import SEOUL, fetch_weather
 
 
 HOST = '127.0.0.1'
@@ -89,6 +90,23 @@ def placement():
             'error': 'placement_calculation_failed',
             'message': '화분 배치 추천 결과를 계산하지 못했습니다.'
         }), 500
+
+
+# 요청 위치(기본 서울)의 오늘 날씨 반환
+@app.get('/api/weather')
+def weather():
+    try:
+        lat = float(request.args.get('lat', SEOUL[0]))
+        lon = float(request.args.get('lon', SEOUL[1]))
+    except ValueError:
+        abort(400)
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        abort(400)
+    try:
+        return jsonify(fetch_weather(lat, lon))
+    except Exception:
+        app.logger.exception('날씨 조회 중 오류가 발생했습니다.')
+        return jsonify({'error': 'weather_fetch_failed'}), 502
 
 
 # 잎 면적 분석 결과와 과거 기록 반환
