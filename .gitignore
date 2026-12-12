@@ -7,6 +7,3 @@ __pycache__/
 
 # setting scripts
 prepare_images.py
-
-# Local API credentials (submit privately only)
-/market_config.json

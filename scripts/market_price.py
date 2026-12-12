@@ -1,10 +1,8 @@
-"""공공데이터포털 aT 최근일자 소매가격 조회. 설정 파일에는 서비스키 하나만 필요합니다."""
+"""공공데이터포털 aT 최근일자 소매가격 조회. app.py에서 인증키를 전달받습니다."""
 import json
-import os
 import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
-from pathlib import Path
 from time import monotonic
 from urllib.error import HTTPError
 from urllib.parse import unquote, urlencode
@@ -19,22 +17,12 @@ class PublicDataPriceClient:
     URL = 'https://apis.data.go.kr/B552845/recent/price'
     FILTERS = {'se_cd': '01', 'ctgry_cd': '200', 'item_cd': '214', 'vrty_cd': '02', 'grd_cd': '04'}
 
-    def __init__(self, config_path=None):
-        self.config_path = Path(config_path) if config_path is not None else Path(__file__).resolve().parents[1] / 'market_config.json'
+    def __init__(self, api_key=''):
+        self.api_key = api_key
         self.cached = None
 
     def _service_key(self):
-        key = os.environ.get('DATA_GO_KR_SERVICE_KEY', '').strip()
-        if not key:
-            try:
-                config = json.loads(self.config_path.read_text(encoding='utf-8-sig'))
-                if not isinstance(config, dict) or not isinstance(config.get('SERVICE_KEY', ''), str):
-                    raise ValueError
-                key = config.get('SERVICE_KEY', '').strip()
-            except FileNotFoundError:
-                key = ''
-            except (OSError, ValueError):
-                raise PriceUnavailable('시장가격 설정 파일 형식을 확인해 주세요.') from None
+        key = self.api_key.strip()
         if not key:
             raise PriceUnavailable('공공데이터포털 인증키가 설정되지 않아 금액을 계산할 수 없습니다.')
         # Encoding/Decoding 키 모두 지원. urlencode에서 정확히 한 번만 인코딩합니다.

@@ -15,9 +15,13 @@ from scripts.environment_data import EnvironmentData
 from scripts.growth_analysis import BASE, DATA_DIR, IMAGE_DIR, RESULT_DIR, GrowthAnalyzer, as_time
 from scripts.leaf_area_detect import generate_past_results
 from scripts.lettuce_value import LettuceValueCalculator
+from scripts.market_price import PublicDataPriceClient
 from scripts.placement import recommend_placement
 from scripts.weather import SEOUL, fetch_weather, render_card
 
+
+# 공공데이터포털 일반 인증키를 따옴표 안에 입력한 뒤 서버를 재실행하세요.
+API_KEY = ''
 
 HOST = '127.0.0.1'
 PORT = 5050
@@ -31,7 +35,8 @@ shutdown_event = Event()
 connected_tabs = 0
 shutdown_at = None
 value_calculator = LettuceValueCalculator(
-    IMAGE_DIR, RESULT_DIR, CULTIVATION_START_TIME, EXAMPLE_TIME
+    IMAGE_DIR, RESULT_DIR, CULTIVATION_START_TIME, EXAMPLE_TIME,
+    price_client=PublicDataPriceClient(API_KEY)
 )
 
 
