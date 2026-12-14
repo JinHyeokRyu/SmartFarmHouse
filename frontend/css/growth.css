@@ -1,0 +1,131 @@
+/* 생육현황 */
+.gr-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 3px 4px 12px;
+}
+.gr-alert {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 10px 16px;
+  border: 1px solid #f08a4b;
+  border-radius: 12px;
+  background: #fff1ea;
+  color: #a64215;
+}
+.gr-alert-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #d9480f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+.gr-alert-message {
+  font-size: 13px;
+}
+.gr-alert-normal {
+  border-color: #badabc;
+  background: #eef7ec;
+  color: #185b2a;
+}
+.gr-alert-normal .gr-alert-icon {
+  background: #1F8A2F;
+}
+.gr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.gr-chart-card {
+  padding-inline: 16px;
+}
+.gr-photo {
+  position: relative;
+  border: 1px solid #e3e6df;
+  border-radius: 14px;
+  background: #f4f3ea;
+  overflow: hidden;
+  aspect-ratio: 2.1/1;
+}
+.gr-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.gr-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+.gr-stats div {
+  border: 1px solid #e3e6df;
+  border-radius: 12px;
+  text-align: center;
+  padding: 12px 8px;
+  font-size: 13px;
+  color: #4a564e;
+}
+.gr-stats b {
+  display: block;
+  font-size: clamp(20px, 2.6vw, 28px);
+  color: #111;
+  margin-top: 4px;
+}
+.gr-stats .gr-daily-change {
+  color: #1F8A2F;
+}
+.gr-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+  color: #4a564e;
+  font-size: 12px;
+}
+.gr-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gr-legend i {
+  width: 20px;
+  height: 10px;
+}
+.gr-legend .gr-key-measured {
+  height: 2px;
+  background: #14502f;
+}
+.gr-key-normal {
+  border-top: 2px dashed #80a775;
+  border-bottom: 2px dashed #80a775;
+  background: #dcebcf;
+}
+.gr-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.gr-chart text {
+  font-size: 12px;
+  fill: #333;
+}
+@media (max-width: 640px) {
+  .gr-grid {
+    grid-template-columns: 1fr;
+  }
+}
