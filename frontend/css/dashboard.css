@@ -795,11 +795,6 @@ main {
   background: var(--green);
   color: white;
 }
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
 label.field {
   display: flex;
   flex-direction: column;
@@ -913,14 +908,7 @@ form .action {
   object-fit: contain;
   border-radius: 8px;
 }
-.compact-note {
-  font-size: 11px !important;
-  margin: 7px 0 !important;
-}
 @media (max-width: 640px) {
-  .form-grid {
-    gap: 8px;
-  }
   .cost-card {
     padding: 12px;
   }

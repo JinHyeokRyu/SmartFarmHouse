@@ -6,6 +6,7 @@ const environmentMetrics = [
 ];
 const environmentPeriods = { last_12h: '12시간', day: '일', week: '주', month: '월' };
 const sensorFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
+const environmentDetail = document.querySelector('#detail');
 
 function sensorValue(value) {
   return Number.isFinite(value) ? sensorFormat.format(value) : '—';
@@ -153,7 +154,7 @@ function showEnvironmentDetail(metric, data, period = 'day') {
   const bands = chartReferences(metric, series);
   const range = byDay ? (stamp) => stamp.slice(0, 10) : sensorTime;
   const kind = byDay ? (metric.key === 'dli' ? '날짜별 누적광량' : '날짜별 평균') : '10분 간격';
-  const modal = document.querySelector('#detail');
+  const modal = environmentDetail;
   modal.querySelector('#modal-title').textContent = metric.name;
   modal.querySelector('#modal-value').innerHTML = `${sensorValue(latest?.[metric.key])}
     <span class="unit">${metric.unit} · ${latest ? sensorTime(latest.timestamp) : '당일 기록 없음'}</span>`;
@@ -180,6 +181,16 @@ function showEnvironmentDetail(metric, data, period = 'day') {
   };
   if (!modal.open) modal.showModal();
 }
+
+environmentDetail.querySelector('.close').addEventListener('click', () => environmentDetail.close());
+environmentDetail.addEventListener('click', (event) => {
+  if (event.target !== environmentDetail) return;
+  const bounds = environmentDetail.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) {
+    environmentDetail.close();
+  }
+});
 
 // 환경변수 메뉴를 열면 Python에서 해당 시연 시각의 기록을 받습니다.
 async function loadEnvironmentPage(container) {
